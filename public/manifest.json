@@ -1,0 +1,16 @@
+{
+  "name": "FirePath",
+  "short_name": "FirePath",
+  "description": "Your path to Financial Independence.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F5F5F5",
+  "theme_color": "#1A237E",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
