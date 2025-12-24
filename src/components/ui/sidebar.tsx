@@ -197,8 +197,9 @@ const Sidebar = React.forwardRef<
         </div>
       )
     }
-
-    if (isMobile && mounted) {
+    
+    if (isMobile) {
+      if (!mounted) return null;
       return (
         <Sheet open={openMobile} onOpenChange={setOpenMobile} {...props}>
           <SheetContent
