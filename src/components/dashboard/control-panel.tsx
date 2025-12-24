@@ -20,16 +20,15 @@ import {
   SidebarGroupLabel,
   SidebarHeader,
   SidebarSeparator,
-  SidebarTrigger,
   useSidebar,
 } from '@/components/ui/sidebar'
 import { Input } from '../ui/input'
-import { formatCurrency, formatNumber } from '@/lib/fi-calculations'
+import { formatCurrency } from '@/lib/fi-calculations'
 import { Button } from '../ui/button'
 
 type ControlPanelProps = {
   plan: FinancialPlan
-  setPlan: React.Dispatch<React.SetStateAction<FinancialPlan>>
+  setPlan: (plan: Partial<FinancialPlan>) => void
 }
 
 function Section({
@@ -119,7 +118,7 @@ export default function ControlPanel({ plan, setPlan }: ControlPanelProps) {
                     id="current-savings"
                     type="number"
                     value={plan.currentSavings}
-                    onChange={(e) => setPlan({ ...plan, currentSavings: Number(e.target.value) })}
+                    onChange={(e) => setPlan({ currentSavings: Number(e.target.value) })}
                     className="pl-8"
                     placeholder="e.g. 50000"
                 />
@@ -129,7 +128,7 @@ export default function ControlPanel({ plan, setPlan }: ControlPanelProps) {
             label="Monthly Contribution"
             inputId="monthly-contribution"
             value={plan.monthlyContribution}
-            onValueChange={([v]) => setPlan({ ...plan, monthlyContribution: v })}
+            onValueChange={([v]) => setPlan({ monthlyContribution: v })}
             min={0}
             max={10000}
             step={100}
@@ -144,7 +143,7 @@ export default function ControlPanel({ plan, setPlan }: ControlPanelProps) {
             label="Annual Expenses"
             inputId="annual-expenses"
             value={plan.annualExpenses}
-            onValueChange={([v]) => setPlan({ ...plan, annualExpenses: v })}
+            onValueChange={([v]) => setPlan({ annualExpenses: v })}
             min={10000}
             max={200000}
             step={1000}
@@ -159,7 +158,7 @@ export default function ControlPanel({ plan, setPlan }: ControlPanelProps) {
             label="Current Age"
             inputId="current-age"
             value={plan.currentAge}
-            onValueChange={([v]) => setPlan({ ...plan, currentAge: v })}
+            onValueChange={([v]) => setPlan({ currentAge: v })}
             min={18}
             max={70}
             step={1}
@@ -174,7 +173,7 @@ export default function ControlPanel({ plan, setPlan }: ControlPanelProps) {
             label="Investment Growth"
             inputId="investment-growth"
             value={plan.investmentGrowthRate}
-            onValueChange={([v]) => setPlan({ ...plan, investmentGrowthRate: v })}
+            onValueChange={([v]) => setPlan({ investmentGrowthRate: v })}
             min={0}
             max={15}
             step={0.1}
@@ -184,7 +183,7 @@ export default function ControlPanel({ plan, setPlan }: ControlPanelProps) {
             label="Inflation Rate"
             inputId="inflation-rate"
             value={plan.inflationRate}
-            onValueChange={([v]) => setPlan({ ...plan, inflationRate: v })}
+            onValueChange={([v]) => setPlan({ inflationRate: v })}
             min={0}
             max={10}
             step={0.1}

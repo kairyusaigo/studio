@@ -1,6 +1,7 @@
 import type { Transaction } from './types';
 
-export const MOCK_TRANSACTIONS: Transaction[] = [
+// This data is no longer used but is kept for reference.
+export const MOCK_TRANSACTIONS: Omit<Transaction, 'userId'>[] = [
   { id: '1', date: '2024-07-20', description: 'Monthly Rent', category: 'Housing', amount: 1800.00 },
   { id: '2', date: '2024-07-19', description: 'Grocery Shopping', category: 'Food', amount: 154.32 },
   { id: '3', date: '2024-07-18', description: 'Gasoline', category: 'Transportation', amount: 45.50 },

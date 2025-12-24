@@ -1,9 +1,12 @@
 "use client"
 
-import React, { useState, useMemo } from "react"
-import type { FinancialPlan, FIMetrics, ChartDataPoint } from "@/lib/types"
+import React, { useState, useMemo, useEffect } from "react"
+import type { FinancialPlan, FIMetrics } from "@/lib/types"
 import { INITIAL_FINANCIAL_PLAN } from "@/lib/constants"
 import { calculateFiData } from "@/lib/fi-calculations"
+import { useDoc, useUser, useFirestore, useMemoFirebase, setDocumentNonBlocking } from "@/firebase"
+import { doc } from "firebase/firestore"
+import { debounce } from 'lodash';
 
 import { SidebarProvider } from "@/components/ui/sidebar"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -22,17 +25,66 @@ import ControlPanel from "./control-panel"
 import StatCard from "./stat-card"
 import GrowthChart from "./growth-chart"
 import BudgetTracker from "./budget-tracker"
+import { Skeleton } from "../ui/skeleton"
+
+const debouncedSetDocument = debounce(setDocumentNonBlocking, 1000);
+
 
 export default function Dashboard() {
-  const [plan, setPlan] = useState<FinancialPlan>(INITIAL_FINANCIAL_PLAN)
+  const { user } = useUser();
+  const firestore = useFirestore();
+  const [plan, setPlan] = useState<FinancialPlan>(INITIAL_FINANCIAL_PLAN);
+
+  const planRef = useMemoFirebase(() => {
+      if (!user) return null;
+      return doc(firestore, `users/${user.uid}/financialPlans/main`);
+  }, [firestore, user]);
+
+  const { data: planData, isLoading: isPlanLoading } = useDoc<FinancialPlan>(planRef);
+
+  useEffect(() => {
+    if (planData) {
+      setPlan(planData);
+    } else if (user && !isPlanLoading) {
+      // Create initial plan if it doesn't exist
+      setDocumentNonBlocking(planRef!, { ...INITIAL_FINANCIAL_PLAN, userId: user.uid }, { merge: true });
+    }
+  }, [planData, user, isPlanLoading, planRef]);
+  
+  const handleSetPlan = (newPlan: Partial<FinancialPlan>) => {
+    const updatedPlan = { ...plan, ...newPlan };
+    setPlan(updatedPlan);
+    if (planRef) {
+      debouncedSetDocument(planRef, updatedPlan, { merge: true });
+    }
+  };
 
   const { chartData, metrics } = useMemo(() => calculateFiData(plan), [plan])
 
   const fiMetrics: FIMetrics = metrics
 
+  if (isPlanLoading || !plan) {
+     return (
+       <div className="flex flex-col h-screen bg-background">
+        <Header />
+        <div className="p-4 md:p-6 lg:p-8 space-y-6">
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+                <Skeleton className="h-[125px] w-full" />
+                <Skeleton className="h-[125px] w-full" />
+                <Skeleton className="h-[125px] w-full" />
+                <Skeleton className="h-[125px] w-full" />
+                <Skeleton className="h-[125px] w-full" />
+                <Skeleton className="h-[125px] w-full" />
+            </div>
+            <Skeleton className="h-[500px] w-full" />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <SidebarProvider>
-      <ControlPanel plan={plan} setPlan={setPlan} />
+      <ControlPanel plan={plan} setPlan={handleSetPlan} />
       <div className="flex-1">
         <Header />
         <main className="p-4 md:p-6 lg:p-8 space-y-6">

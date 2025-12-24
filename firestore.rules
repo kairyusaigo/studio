@@ -1,246 +1,25 @@
-/**
- * @title Firebase Security Rules for FirePath
- * @author AI Security Architect
- * @version 1.0
- *
- * @description
- * This ruleset enforces a strict, user-centric security model for the FirePath
- * financial planning application. The core philosophy is that all user data is
- * private and can only be accessed by its owner.
- *
- * @data_structure
- * The entire Firestore database follows a hierarchical structure, with all user-
- * specific data nested under the /users/{userId} path. This design ensures
- * that a user's data (profile, financial plans, assets, expenses, etc.) is
- * logically and securely isolated within their own data tree.
- *
- * @key_security_decisions
- * - Strict Ownership: A user can only read or write documents within their own
- *   /users/{userId} path, where {userId} matches their authenticated UID.
- * - No Public Data: There are no globally readable collections. All access
- *   requires user authentication.
- * - No User Listing: It is not possible for any user, authenticated or not,
- *   to list all documents in the top-level /users collection.
- * - Relational Integrity: On document creation, rules validate that relationship
- *   IDs within the document data (e.g., `financialPlanId`) match the IDs in
- *   the document path. These IDs are enforced as immutable on updates to prevent
- *   documents from being moved between different parent entities.
- *
- * @denormalization
- * This ruleset relies on the path structure for authorization. The `{userId}`
- * wildcard in the path is the primary source of truth for ownership checks,
- * which is fast, secure, and cost-effective as it avoids extra `get()` calls.
- * While documents may contain fields like `userProfileId` for application-level
- * relationships, the security rules primarily use the path for access control decisions.
- */
 rules_version = '2';
+
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    //-------------------------------------------------------------------------
-    // Helper Functions
-    //-------------------------------------------------------------------------
-
-    /**
-     * @description Checks if the user is authenticated.
-     */
     function isSignedIn() {
       return request.auth != null;
     }
 
-    /**
-     * @description Checks if the authenticated user's UID matches the given userId.
-     * This is the core function for enforcing user ownership.
-     */
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    /**
-     * @description Checks for ownership on an existing document. Used for
-     * safe updates and deletes to prevent operating on non-existent data.
-     */
-    function isExistingOwner(userId) {
-      return isOwner(userId) && resource != null;
-    }
-    
-    /**
-     * @description Validates that the UserProfile's internal ID matches its document ID on create.
-     */
-    function hasValidUserProfileData(userProfileId) {
-      return request.resource.data.id == userProfileId;
-    }
-
-    /**
-     * @description Enforces immutability of the UserProfile's internal ID on update.
-     */
-    function isUserProfileIdImmutable() {
-      return request.resource.data.id == resource.data.id;
-    }
-
-    /**
-     * @description Validates that the FinancialPlan's user link matches the path on create.
-     */
-    function hasValidFinancialPlanData(userId) {
-      return request.resource.data.userProfileId == userId;
-    }
-
-    /**
-     * @description Enforces immutability of the FinancialPlan's user link on update.
-     */
-    function isFinancialPlanUserLinkImmutable() {
-      return request.resource.data.userProfileId == resource.data.userProfileId;
-    }
-    
-    /**
-     * @description Validates that a sub-document's link to a FinancialPlan is correct on create.
-     */
-    function hasValidFinancialPlanChildData(financialPlanId) {
-        return request.resource.data.financialPlanId == financialPlanId;
-    }
-
-    /**
-     * @description Enforces immutability of a sub-document's link to a FinancialPlan on update.
-     */
-    function isFinancialPlanChildLinkImmutable() {
-        return request.resource.data.financialPlanId == resource.data.financialPlanId;
-    }
-    
-    /**
-     * @description Validates that an Expense's link to an ExpenseCategory is correct on create.
-     */
-    function hasValidExpenseData(expenseCategoryId) {
-        return request.resource.data.expenseCategoryId == expenseCategoryId;
-    }
-    
-    /**
-     * @description Enforces immutability of an Expense's link to an ExpenseCategory on update.
-     */
-    function isExpenseCategoryLinkImmutable() {
-        return request.resource.data.expenseCategoryId == resource.data.expenseCategoryId;
-    }
-
-    //-------------------------------------------------------------------------
-    // Collection Rules
-    //-------------------------------------------------------------------------
-
-    /**
-     * @description The top-level `users` collection. Direct access is heavily restricted.
-     * @path /users/{userId}
-     * @allow A user cannot directly interact with their `user` document shell. They interact with subcollections.
-     * @deny A user trying to `list` all users in the application. `(list) /users` -> DENIED
-     * @principle Prevents enumeration of all application users, enhancing privacy.
-     */
     match /users/{userId} {
-      allow get: if false;
-      allow list: if false;
-      allow create: if false;
-      allow update: if false;
-      allow delete: if false;
+      allow read, write: if isOwner(userId);
 
-      /**
-       * @description A user's own profile document. Only the owner can read or write this document.
-       * @path /users/{userId}/userProfiles/{userProfileId}
-       * @allow An authenticated user `(create)`s their own profile document. `auth.uid == userId`
-       * @deny An authenticated user trying to `get` another user's profile. `auth.uid != userId`
-       * @principle Restricts access to a user's own data tree and enforces document ownership.
-       */
-      match /userProfiles/{userProfileId} {
-        allow get: if isOwner(userId);
-        allow list: if isOwner(userId);
-        allow create: if isOwner(userId) && hasValidUserProfileData(userProfileId);
-        allow update: if isExistingOwner(userId) && isUserProfileIdImmutable();
-        allow delete: if isExistingOwner(userId);
+      match /financialPlans/{planId} {
+        allow read, write: if isOwner(userId);
       }
 
-      /**
-       * @description A user's financial plans. Only the owner can access these plans and their subcollections.
-       * @path /users/{userId}/financialPlans/{financialPlanId}
-       * @allow An authenticated user `(get)`s one of their own financial plans. `auth.uid == userId`
-       * @deny A user trying to `delete` another user's financial plan. `auth.uid != userId`
-       * @principle Enforces document ownership and serves as a secure gateway for all nested financial data.
-       */
-      match /financialPlans/{financialPlanId} {
-        allow get: if isOwner(userId);
-        allow list: if isOwner(userId);
-        allow create: if isOwner(userId) && hasValidFinancialPlanData(userId);
-        allow update: if isExistingOwner(userId) && isFinancialPlanUserLinkImmutable();
-        allow delete: if isExistingOwner(userId);
-
-        /**
-         * @description A specific asset within a user's financial plan.
-         * @path /users/{userId}/financialPlans/{financialPlanId}/assets/{assetId}
-         * @allow An authenticated user `(update)`s an asset they own. `auth.uid == userId`
-         * @deny An authenticated user trying to `create` an asset in another user's plan. `auth.uid != userId`
-         * @principle Restricts access to a user's own data tree via path-based security.
-         */
-        match /assets/{assetId} {
-          allow get: if isOwner(userId);
-          allow list: if isOwner(userId);
-          allow create: if isOwner(userId) && hasValidFinancialPlanChildData(financialPlanId);
-          allow update: if isExistingOwner(userId) && isFinancialPlanChildLinkImmutable();
-          allow delete: if isExistingOwner(userId);
-        }
-
-        /**
-         * @description A historical balance entry within a user's financial plan.
-         * @path /users/{userId}/financialPlans/{financialPlanId}/balances/{balanceId}
-         * @allow An authenticated user `(list)`s balances for their own plan. `auth.uid == userId`
-         * @deny An anonymous user trying to `get` any balance document. `auth == null`
-         * @principle Restricts access to a user's own data tree via path-based security.
-         */
-        match /balances/{balanceId} {
-          allow get: if isOwner(userId);
-          allow list: if isOwner(userId);
-          allow create: if isOwner(userId) && hasValidFinancialPlanChildData(financialPlanId);
-          allow update: if isExistingOwner(userId) && isFinancialPlanChildLinkImmutable();
-          allow delete: if isExistingOwner(userId);
-        }
-
-        /**
-         * @description A saving suggestion within a user's financial plan.
-         * @path /users/{userId}/financialPlans/{financialPlanId}/savingSuggestions/{savingSuggestionId}
-         * @allow An authenticated user `(get)`s a saving suggestion in their plan. `auth.uid == userId`
-         * @deny A user trying to `delete` another user's saving suggestion. `auth.uid != userId`
-         * @principle Restricts access to a user's own data tree via path-based security.
-         */
-        match /savingSuggestions/{savingSuggestionId} {
-          allow get: if isOwner(userId);
-          allow list: if isOwner(userId);
-          allow create: if isOwner(userId) && hasValidFinancialPlanChildData(financialPlanId);
-          allow update: if isExistingOwner(userId) && isFinancialPlanChildLinkImmutable();
-          allow delete: if isExistingOwner(userId);
-        }
-
-        /**
-         * @description An expense category within a user's financial plan.
-         * @path /users/{userId}/financialPlans/{financialPlanId}/expenseCategories/{expenseCategoryId}
-         * @allow An authenticated user `(create)`s a new expense category in their plan. `auth.uid == userId`
-         * @deny A user trying to `list` expense categories for another user. `auth.uid != userId`
-         * @principle Restricts access to a user's own data tree via path-based security.
-         */
-        match /expenseCategories/{expenseCategoryId} {
-          allow get: if isOwner(userId);
-          allow list: if isOwner(userId);
-          allow create: if isOwner(userId) && hasValidFinancialPlanChildData(financialPlanId);
-          allow update: if isExistingOwner(userId) && isFinancialPlanChildLinkImmutable();
-          allow delete: if isExistingOwner(userId);
-
-          /**
-           * @description A single expense transaction within a category.
-           * @path .../expenseCategories/{expenseCategoryId}/expenses/{expenseId}
-           * @allow An authenticated user `(create)`s an expense in their own category. `auth.uid == userId`
-           * @deny A user trying to `update` an expense in another user's category. `auth.uid != userId`
-           * @principle Validates relational integrity between documents and enforces ownership.
-           */
-          match /expenses/{expenseId} {
-            allow get: if isOwner(userId);
-            allow list: if isOwner(userId);
-            allow create: if isOwner(userId) && hasValidExpenseData(expenseCategoryId);
-            allow update: if isExistingOwner(userId) && isExpenseCategoryLinkImmutable();
-            allow delete: if isExistingOwner(userId);
-          }
-        }
+      match /transactions/{transactionId} {
+        allow read, write: if isOwner(userId);
       }
     }
   }

@@ -1,4 +1,6 @@
 export type FinancialPlan = {
+  id?: string;
+  userId?: string;
   currentSavings: number;
   monthlyContribution: number;
   annualExpenses: number;
@@ -27,6 +29,7 @@ export type FIMetrics = {
 
 export type Transaction = {
     id: string;
+    userId: string;
     date: string;
     description: string;
     category: string;
