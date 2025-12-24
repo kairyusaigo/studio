@@ -1,6 +1,6 @@
 "use client"
 
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import Image from 'next/image'
 import {
   Flame,
@@ -22,16 +22,21 @@ import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { PlaceHolderImages } from '@/lib/placeholder-images'
 import SavingsSuggestions from './savings-suggestions'
-import { SidebarTrigger, useSidebar } from '../ui/sidebar'
+import { SidebarTrigger, useSidebar } from '@/components/ui/sidebar'
 
 export default function Header() {
   const userAvatar = PlaceHolderImages.find(p => p.id === "user-avatar");
   const { isMobile } = useSidebar();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   return (
     <header className="sticky top-0 z-10 flex h-16 items-center gap-4 border-b bg-background/80 backdrop-blur-sm px-4 md:px-6">
       <div className="flex items-center gap-2">
-        {isMobile && <SidebarTrigger><SidebarIcon /></SidebarTrigger>}
+        {mounted && isMobile && <SidebarTrigger><SidebarIcon /></SidebarTrigger>}
         <Flame className="h-6 w-6 text-primary" />
         <h1 className="text-xl font-bold tracking-tight">FirePath</h1>
       </div>

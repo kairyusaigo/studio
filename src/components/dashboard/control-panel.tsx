@@ -8,7 +8,7 @@ import {
   PiggyBank,
   Users,
   TrendingUp,
-  Percent,
+  PanelLeft,
 } from 'lucide-react'
 
 import { Label } from '@/components/ui/label'
@@ -20,9 +20,12 @@ import {
   SidebarGroupLabel,
   SidebarHeader,
   SidebarSeparator,
+  SidebarTrigger,
+  useSidebar,
 } from '@/components/ui/sidebar'
 import { Input } from '../ui/input'
 import { formatCurrency, formatNumber } from '@/lib/fi-calculations'
+import { Button } from '../ui/button'
 
 type ControlPanelProps = {
   plan: FinancialPlan
@@ -89,10 +92,18 @@ function SliderControl({
 }
 
 export default function ControlPanel({ plan, setPlan }: ControlPanelProps) {
+  const { state, setOpen } = useSidebar()
+  const isCollapsed = state === "collapsed";
+
   return (
-    <Sidebar>
+    <Sidebar collapsible='icon'>
       <SidebarHeader>
-        <h2 className="text-xl font-semibold">Financial Plan</h2>
+        <div className="flex items-center justify-between">
+            <h2 className="text-xl font-semibold">Financial Plan</h2>
+            <Button variant="ghost" size="icon" onClick={() => setOpen(false)} className={isCollapsed ? 'hidden' : ''}>
+                <PanelLeft />
+            </Button>
+        </div>
         <p className="text-sm text-sidebar-foreground/70">
           Adjust your plan to see your financial future.
         </p>
