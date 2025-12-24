@@ -182,7 +182,6 @@ const Sidebar = React.forwardRef<
       setMounted(true)
     }, [])
 
-
     if (collapsible === "none") {
       return (
         <div
@@ -197,7 +196,7 @@ const Sidebar = React.forwardRef<
         </div>
       )
     }
-    
+
     if (isMobile) {
       if (!mounted) return null;
       return (
@@ -768,3 +767,5 @@ export {
   SidebarTrigger,
   useSidebar,
 }
+
+    
