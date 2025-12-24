@@ -45,8 +45,7 @@ export default function Auth() {
       if (user) {
         router.push('/');
       }
-    });
-    const unsubscribeError = auth.onIdTokenChanged(null, (error: any) => {
+    }, (error) => {
         setIsSigningIn(false);
         toast({
             title: 'Authentication Error',
@@ -57,7 +56,6 @@ export default function Auth() {
 
     return () => {
         unsubscribe();
-        unsubscribeError();
     }
   }, [auth, router, toast]);
 
