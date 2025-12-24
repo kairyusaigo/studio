@@ -8,7 +8,6 @@ import { useDoc, useUser, useFirestore, useMemoFirebase, setDocumentNonBlocking 
 import { doc } from "firebase/firestore"
 import { debounce } from 'lodash';
 
-import { SidebarProvider } from "@/components/ui/sidebar"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Card, CardContent } from "@/components/ui/card"
 import {
@@ -83,7 +82,7 @@ export default function Dashboard() {
   }
 
   return (
-    <SidebarProvider>
+    <>
       <ControlPanel plan={plan} setPlan={handleSetPlan} />
       <div className="flex-1">
         <Header />
@@ -145,6 +144,6 @@ export default function Dashboard() {
           </Tabs>
         </main>
       </div>
-    </SidebarProvider>
+    </>
   )
 }
