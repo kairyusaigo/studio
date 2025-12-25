@@ -18,21 +18,23 @@ import {
   Landmark,
   PiggyBank,
 } from "lucide-react"
-
+import { useRouter } from "next/navigation"
 import Header from "./header"
 import ControlPanel from "./control-panel"
 import StatCard from "./stat-card"
 import GrowthChart from "./growth-chart"
 import BudgetTracker from "./budget-tracker"
 import { Skeleton } from "../ui/skeleton"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../ui/tooltip"
 
 const debouncedSetDocument = debounce(setDocumentNonBlocking, 1000);
 
 
 export default function Dashboard() {
-  const { user } = useUser();
+  const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
   const [plan, setPlan] = useState<FinancialPlan>(INITIAL_FINANCIAL_PLAN);
+  const router = useRouter();
 
   const planRef = useMemoFirebase(() => {
       if (!user) return null;
@@ -42,18 +44,21 @@ export default function Dashboard() {
   const { data: planData, isLoading: isPlanLoading } = useDoc<FinancialPlan>(planRef);
 
   useEffect(() => {
-    if (planData) {
+    if (user && planData) {
       setPlan(planData);
-    } else if (user && !isPlanLoading) {
-      // Create initial plan if it doesn't exist
+    } else if (user && !isPlanLoading && !planData) {
+      // If user is logged in but has no plan, create one
       setDocumentNonBlocking(planRef!, { ...INITIAL_FINANCIAL_PLAN, userId: user.uid }, { merge: true });
+    } else if (!user && !isUserLoading) {
+      // If user is not logged in, use initial local plan
+      setPlan(INITIAL_FINANCIAL_PLAN);
     }
-  }, [planData, user, isPlanLoading, planRef]);
+  }, [planData, user, isUserLoading, planRef]);
   
   const handleSetPlan = (newPlan: Partial<FinancialPlan>) => {
     const updatedPlan = { ...plan, ...newPlan };
     setPlan(updatedPlan);
-    if (planRef) {
+    if (planRef && user) {
       debouncedSetDocument(planRef, updatedPlan, { merge: true });
     }
   };
@@ -62,7 +67,7 @@ export default function Dashboard() {
 
   const fiMetrics: FIMetrics = metrics
 
-  if (isPlanLoading || !plan) {
+  if (isUserLoading) {
      return (
        <div className="flex flex-col h-screen bg-background">
         <Header />
@@ -80,6 +85,10 @@ export default function Dashboard() {
       </div>
     );
   }
+
+  const budgetTab = (
+    <TabsTrigger value="budget" disabled={!user}>Budget & Expenses</TabsTrigger>
+  );
 
   return (
     <>
@@ -129,7 +138,18 @@ export default function Dashboard() {
           <Tabs defaultValue="forecast">
             <TabsList>
               <TabsTrigger value="forecast">Growth Forecast</TabsTrigger>
-              <TabsTrigger value="budget">Budget & Expenses</TabsTrigger>
+               {user ? (
+                budgetTab
+              ) : (
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>{budgetTab}</TooltipTrigger>
+                    <TooltipContent>
+                      <p>Sign in to track expenses</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              )}
             </TabsList>
             <TabsContent value="forecast">
               <Card>
