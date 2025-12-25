@@ -12,15 +12,15 @@ import {
   CartesianGrid,
   ReferenceLine,
   ResponsiveContainer,
+  Label
 } from "recharts"
 import {
   ChartContainer,
   ChartTooltipContent,
-  ChartLegend,
   ChartLegendContent,
   type ChartConfig
 } from "@/components/ui/chart"
-import { formatCurrency, formatNumber } from "@/lib/fi-calculations"
+import { formatCurrency } from "@/lib/fi-calculations"
 
 type GrowthChartProps = {
   data: ChartDataPoint[]
@@ -47,6 +47,7 @@ export default function GrowthChart({ data }: GrowthChartProps) {
   }
 
   const fiDataPoint = data.find(d => d.isFi);
+  const fiAge = fiDataPoint?.age;
   const fiYear = fiDataPoint?.year;
 
   return (
@@ -112,15 +113,9 @@ export default function GrowthChart({ data }: GrowthChartProps) {
             dot={false}
             name="FI Number"
           />
-          {fiYear && (
-            <ReferenceLine x={data.find(d => d.year === fiYear)?.age} stroke="hsl(var(--accent-foreground))" strokeDasharray="3 3">
-              <Legend
-                content={() => (
-                  <text x={0} y={0} dy={-4} dx={4} fontSize={12} textAnchor="start" fill="hsl(var(--foreground))">
-                    FI Year: {fiYear}
-                  </text>
-                )}
-              />
+          {fiAge && (
+            <ReferenceLine x={fiAge} stroke="hsl(var(--accent-foreground))" strokeDasharray="3 3">
+              <Label value={`FI Year: ${fiYear}`} position="insideTop" fill="hsl(var(--accent-foreground))" fontSize={12} dy={-10} />
             </ReferenceLine>
           )}
         </ComposedChart>

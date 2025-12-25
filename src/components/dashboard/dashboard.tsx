@@ -1,3 +1,4 @@
+
 "use client"
 
 import React, { useState, useMemo, useEffect } from "react"
@@ -15,10 +16,8 @@ import {
   Target,
   Calendar,
   Wallet,
-  Landmark,
   PiggyBank,
 } from "lucide-react"
-import { useRouter } from "next/navigation"
 import Header from "./header"
 import ControlPanel from "./control-panel"
 import StatCard from "./stat-card"
@@ -34,7 +33,6 @@ export default function Dashboard() {
   const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
   const [plan, setPlan] = useState<FinancialPlan>(INITIAL_FINANCIAL_PLAN);
-  const router = useRouter();
 
   const planRef = useMemoFirebase(() => {
       if (!user) return null;
@@ -72,8 +70,7 @@ export default function Dashboard() {
        <div className="flex flex-col h-screen bg-background">
         <Header />
         <div className="p-4 md:p-6 lg:p-8 space-y-6">
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-                <Skeleton className="h-[125px] w-full" />
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
                 <Skeleton className="h-[125px] w-full" />
                 <Skeleton className="h-[125px] w-full" />
                 <Skeleton className="h-[125px] w-full" />
@@ -96,7 +93,7 @@ export default function Dashboard() {
       <div className="flex-1">
         <Header />
         <main className="p-4 md:p-6 lg:p-8 space-y-6">
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
             <StatCard
               title="Independence Year"
               value={fiMetrics.fiYear || "N/A"}
@@ -121,12 +118,6 @@ export default function Dashboard() {
               value={fiMetrics.currentNetWorth}
               icon={<Wallet />}
               description="Your current estimated net worth."
-            />
-             <StatCard
-              title="Projected Nest Egg"
-              value={fiMetrics.projectedNestEgg}
-              icon={<Landmark />}
-              description={`At age ${fiMetrics.retirementAge}`}
             />
              <StatCard
               title="Years to FI"
@@ -167,3 +158,4 @@ export default function Dashboard() {
     </>
   )
 }
+

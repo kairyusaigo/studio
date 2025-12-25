@@ -2,6 +2,7 @@ import type { FinancialPlan, ChartDataPoint, FIMetrics } from './types';
 
 const FI_MULTIPLE = 25; // Standard 4% rule (1 / 0.04)
 const MAX_YEARS_TO_PROJECT = 50;
+const YEARS_PAST_FI = 5;
 
 export function formatCurrency(amount: number, fractionDigits = 2): string {
   return new Intl.NumberFormat('en-US', {
@@ -32,6 +33,7 @@ export function calculateFiData(plan: FinancialPlan): { chartData: ChartDataPoin
   let yearsToFi: number | null = null;
   
   const currentYear = new Date().getFullYear();
+  let yearsAfterFi = 0;
 
   for (let yearIndex = 0; yearIndex <= MAX_YEARS_TO_PROJECT; yearIndex++) {
     const year = currentYear + yearIndex;
@@ -47,17 +49,26 @@ export function calculateFiData(plan: FinancialPlan): { chartData: ChartDataPoin
       }
     }
     
+    const isFi = yearEndNetWorth >= yearEndFiNumber;
+
     chartData.push({
       year,
       age,
       netWorth: yearIndex === 0 ? plan.currentSavings : yearEndNetWorth,
       fiNumber: yearIndex === 0 ? plan.annualExpenses * FI_MULTIPLE : yearEndFiNumber,
-      isFi: yearEndNetWorth >= yearEndFiNumber,
+      isFi,
     });
 
-    if (yearEndNetWorth >= yearEndFiNumber && !fiYear) {
+    if (isFi && !fiYear) {
       fiYear = year;
       yearsToFi = yearIndex;
+    }
+
+    if (fiYear) {
+        yearsAfterFi++;
+        if (yearsAfterFi > YEARS_PAST_FI) {
+            break;
+        }
     }
 
     currentNetWorth = yearEndNetWorth;
@@ -67,7 +78,6 @@ export function calculateFiData(plan: FinancialPlan): { chartData: ChartDataPoin
   const fiDataPoint = chartData.find(d => d.isFi);
   const retirementAge = fiDataPoint?.age ?? plan.currentAge + MAX_YEARS_TO_PROJECT;
   const finalFiNumber = fiDataPoint?.fiNumber ?? chartData[chartData.length - 1].fiNumber;
-  const projectedNestEgg = fiDataPoint?.netWorth ?? chartData[chartData.length - 1].netWorth;
 
   const initialFiNumber = plan.annualExpenses * FI_MULTIPLE;
   const fiProgress = Math.min((plan.currentSavings / initialFiNumber) * 100, 100);
@@ -79,7 +89,7 @@ export function calculateFiData(plan: FinancialPlan): { chartData: ChartDataPoin
     retirementAge,
     currentNetWorth: formatCurrency(plan.currentSavings, 0),
     fiNumber: formatCurrency(finalFiNumber, 0),
-    projectedNestEgg: formatCurrency(projectedNestEgg, 0),
+    projectedNestEgg: formatCurrency(chartData[chartData.length-1].netWorth, 0),
   };
 
   return { chartData, metrics };
