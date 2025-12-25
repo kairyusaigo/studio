@@ -140,13 +140,13 @@ export default function ControlPanel({ plan, setPlan }: ControlPanelProps) {
 
         <Section title="Retirement Goal" icon={<PiggyBank />}>
           <SliderControl
-            label="Annual Expenses"
-            inputId="annual-expenses"
-            value={plan.annualExpenses}
-            onValueChange={([v]) => setPlan({ annualExpenses: v })}
-            min={10000}
-            max={200000}
-            step={1000}
+            label="Monthly Expenses"
+            inputId="monthly-expenses"
+            value={plan.monthlyExpenses}
+            onValueChange={([v]) => setPlan({ monthlyExpenses: v })}
+            min={1000}
+            max={15000}
+            step={100}
             format={formatCurrency}
           />
         </Section>

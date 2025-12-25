@@ -3,7 +3,7 @@ export type FinancialPlan = {
   userId?: string;
   currentSavings: number;
   monthlyTakeHomeIncome: number;
-  annualExpenses: number;
+  monthlyExpenses: number;
   currentAge: number;
   investmentGrowthRate: number; // as a percentage
   inflationRate: number; // as a percentage

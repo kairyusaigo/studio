@@ -42,7 +42,7 @@
         "monthlyTakeHomeIncome": {
             "type": "number"
         },
-        "annualExpenses": {
+        "monthlyExpenses": {
             "type": "number"
         },
         "currentAge": {
@@ -60,7 +60,7 @@
         "userId",
         "currentSavings",
         "monthlyTakeHomeIncome",
-        "annualExpenses",
+        "monthlyExpenses",
         "currentAge",
         "investmentGrowthRate",
         "inflationRate"

@@ -22,11 +22,11 @@ export function formatNumber(num: number, fractionDigits = 0): string {
 
 export function calculateFiData(plan: FinancialPlan): { chartData: ChartDataPoint[]; metrics: FIMetrics } {
   const chartData: ChartDataPoint[] = [];
+  const annualExpenses = plan.monthlyExpenses * 12;
   let currentNetWorth = plan.currentSavings;
-  let fiNumber = plan.annualExpenses * FI_MULTIPLE;
+  let fiNumber = annualExpenses * FI_MULTIPLE;
 
-  const monthlyExpenses = plan.annualExpenses / 12;
-  const monthlyContribution = plan.monthlyTakeHomeIncome - monthlyExpenses;
+  const monthlyContribution = plan.monthlyTakeHomeIncome - plan.monthlyExpenses;
   const monthlyGrowthRate = plan.investmentGrowthRate / 100 / 12;
   const monthlyInflationRate = plan.inflationRate / 100 / 12;
 
@@ -56,7 +56,7 @@ export function calculateFiData(plan: FinancialPlan): { chartData: ChartDataPoin
       year,
       age,
       netWorth: yearIndex === 0 ? plan.currentSavings : yearEndNetWorth,
-      fiNumber: yearIndex === 0 ? plan.annualExpenses * FI_MULTIPLE : yearEndFiNumber,
+      fiNumber: yearIndex === 0 ? annualExpenses * FI_MULTIPLE : yearEndFiNumber,
       isFi,
     });
 
@@ -80,7 +80,7 @@ export function calculateFiData(plan: FinancialPlan): { chartData: ChartDataPoin
   const retirementAge = fiDataPoint?.age ?? plan.currentAge + MAX_YEARS_TO_PROJECT;
   const finalFiNumber = fiDataPoint?.fiNumber ?? chartData[chartData.length - 1].fiNumber;
 
-  const initialFiNumber = plan.annualExpenses * FI_MULTIPLE;
+  const initialFiNumber = annualExpenses * FI_MULTIPLE;
   const fiProgress = Math.min((plan.currentSavings / initialFiNumber) * 100, 100);
 
   const metrics: FIMetrics = {
