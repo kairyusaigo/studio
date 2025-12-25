@@ -2,7 +2,7 @@ export type FinancialPlan = {
   id?: string;
   userId?: string;
   currentSavings: number;
-  monthlyContribution: number;
+  monthlyTakeHomeIncome: number;
   annualExpenses: number;
   currentAge: number;
   investmentGrowthRate: number; // as a percentage
@@ -24,7 +24,6 @@ export type FIMetrics = {
   retirementAge: number;
   currentNetWorth: string;
   fiNumber: string;
-  projectedNestEgg: string;
 };
 
 export type Transaction = {

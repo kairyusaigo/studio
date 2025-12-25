@@ -125,13 +125,13 @@ export default function ControlPanel({ plan, setPlan }: ControlPanelProps) {
              </div>
            </div>
           <SliderControl
-            label="Monthly Contribution"
-            inputId="monthly-contribution"
-            value={plan.monthlyContribution}
-            onValueChange={([v]) => setPlan({ monthlyContribution: v })}
+            label="Monthly Take Home Income"
+            inputId="monthly-take-home-income"
+            value={plan.monthlyTakeHomeIncome}
+            onValueChange={([v]) => setPlan({ monthlyTakeHomeIncome: v })}
             min={0}
-            max={10000}
-            step={100}
+            max={20000}
+            step={250}
             format={formatCurrency}
           />
         </Section>

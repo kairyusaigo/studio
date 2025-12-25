@@ -39,7 +39,7 @@
         "currentSavings": {
             "type": "number"
         },
-        "monthlyContribution": {
+        "monthlyTakeHomeIncome": {
             "type": "number"
         },
         "annualExpenses": {
@@ -59,7 +59,7 @@
         "id",
         "userId",
         "currentSavings",
-        "monthlyContribution",
+        "monthlyTakeHomeIncome",
         "annualExpenses",
         "currentAge",
         "investmentGrowthRate",

@@ -25,7 +25,8 @@ export function calculateFiData(plan: FinancialPlan): { chartData: ChartDataPoin
   let currentNetWorth = plan.currentSavings;
   let fiNumber = plan.annualExpenses * FI_MULTIPLE;
 
-  const monthlyContribution = plan.monthlyContribution;
+  const monthlyExpenses = plan.annualExpenses / 12;
+  const monthlyContribution = plan.monthlyTakeHomeIncome - monthlyExpenses;
   const monthlyGrowthRate = plan.investmentGrowthRate / 100 / 12;
   const monthlyInflationRate = plan.inflationRate / 100 / 12;
 
@@ -89,7 +90,6 @@ export function calculateFiData(plan: FinancialPlan): { chartData: ChartDataPoin
     retirementAge,
     currentNetWorth: formatCurrency(plan.currentSavings, 0),
     fiNumber: formatCurrency(finalFiNumber, 0),
-    projectedNestEgg: formatCurrency(chartData[chartData.length-1].netWorth, 0),
   };
 
   return { chartData, metrics };
