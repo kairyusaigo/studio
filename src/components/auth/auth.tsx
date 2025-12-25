@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Flame, Loader2 } from 'lucide-react';
+import { Flame, Loader2, ArrowLeft } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Separator } from '../ui/separator';
 
@@ -88,12 +88,18 @@ export default function Auth() {
   }
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen bg-background">
+    <div className="flex flex-col items-center justify-center min-h-screen bg-background p-4">
+        <div className="w-full max-w-sm">
+             <Button variant="ghost" onClick={() => router.push('/')} className="mb-4">
+                <ArrowLeft className="mr-2 h-4 w-4" />
+                Back to Dashboard
+            </Button>
+        </div>
         <div className="flex items-center gap-2 mb-6">
             <Flame className="h-8 w-8 text-primary" />
             <h1 className="text-3xl font-bold tracking-tight">FirePath</h1>
         </div>
-        <p className="text-muted-foreground mb-8">Your journey to financial independence starts here.</p>
+        <p className="text-muted-foreground mb-8 text-center">Your journey to financial independence starts here.</p>
         <div className="w-full max-w-sm space-y-4">
            <Button variant="outline" className="w-full" onClick={handleGoogleSignIn} disabled={isSigningIn}>
               {isSigningIn ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <GoogleIcon />}
