@@ -45,43 +45,45 @@ const getYearTicks = (data: ChartDataPoint[], startIndex: number, endIndex: numb
     if (!data || data.length === 0) return [];
     
     const visibleData = data.slice(startIndex, endIndex + 1);
-    const visibleYears = Array.from(new Set(visibleData.map(d => d.year)));
-    const tickLabels: string[] = [];
+    const uniqueYears = Array.from(new Set(visibleData.map(d => d.year)));
+    const visibleRangeInMonths = visibleData.length;
 
-    // Determine how many labels to show based on the visible range
-    const visibleRange = endIndex - startIndex;
-    let maxLabels = 10;
-    if (visibleRange < 24) maxLabels = 12; // more labels if zoomed in
-    else if (visibleRange < 60) maxLabels = 10;
-    else maxLabels = 8;
+    let labels = [];
 
-
-    const yearStep = Math.ceil(visibleYears.length / maxLabels) || 1;
-
-    let lastYear = -Infinity;
-    visibleYears.forEach((year, i) => {
-        if (year >= lastYear + yearStep || i === 0 || i === visibleYears.length - 1) {
-            const firstEntryOfYear = visibleData.find(d => d.year === year);
-            if (firstEntryOfYear) {
-                tickLabels.push(firstEntryOfYear.label);
-                lastYear = year;
-            }
+    if (visibleRangeInMonths <= 36) { // Zoomed in to 3 years or less, show months
+        const monthStep = visibleRangeInMonths <= 12 ? 1 : (visibleRangeInMonths <= 24 ? 2 : 3);
+        for(let i = 0; i < visibleData.length; i += monthStep) {
+            labels.push(visibleData[i].label);
         }
-    });
+    } else { // Zoomed out, show years
+        const maxLabels = 10;
+        const yearStep = Math.ceil(uniqueYears.length / maxLabels) || 1;
+        
+        let lastYear = -Infinity;
+        uniqueYears.forEach((year, i) => {
+            if (year >= lastYear + yearStep || i === 0 || i === uniqueYears.length - 1) {
+                const firstEntryOfYear = visibleData.find(d => d.year === year);
+                if (firstEntryOfYear) {
+                    labels.push(firstEntryOfYear.label);
+                    lastYear = year;
+                }
+            }
+        });
+    }
     
-    // Ensure first and last are there
+    // Ensure first and last are always there
     if (visibleData.length > 0) {
         const firstLabel = visibleData[0].label;
         const lastLabel = visibleData[visibleData.length - 1].label;
-        if (!tickLabels.includes(firstLabel)) {
-            tickLabels.unshift(firstLabel);
+        if (!labels.includes(firstLabel)) {
+            labels.unshift(firstLabel);
         }
-        if (!tickLabels.includes(lastLabel)) {
-            tickLabels.push(lastLabel);
+        if (!labels.includes(lastLabel)) {
+            labels.push(lastLabel);
         }
     }
     
-    return tickLabels;
+    return labels;
 };
 
 
@@ -114,6 +116,7 @@ export default function GrowthChart({ data }: GrowthChartProps) {
   const startIndex = brushDomain?.[0] ?? 0;
   const endIndex = brushDomain?.[1] ?? data.length - 1;
   const yearTicks = useMemo(() => getYearTicks(data, startIndex, endIndex), [data, startIndex, endIndex]);
+  const visibleRangeInMonths = (endIndex - startIndex + 1);
 
 
   return (
@@ -137,7 +140,12 @@ export default function GrowthChart({ data }: GrowthChartProps) {
             ticks={yearTicks}
             tickFormatter={(label) => {
                 const point = data.find(d => d.label === label);
-                return point ? point.year.toString() : '';
+                if (!point) return '';
+                // If zoomed in to 3 years or less, show month abbreviation
+                if (visibleRangeInMonths <= 36) {
+                    return point.label.split(' ')[0];
+                }
+                return point.year.toString();
             }}
              domain={[data[startIndex]?.label, data[endIndex]?.label]}
              type="category"
