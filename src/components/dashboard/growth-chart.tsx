@@ -45,38 +45,40 @@ const getYearTicks = (data: ChartDataPoint[], startIndex: number, endIndex: numb
     if (!data || data.length === 0) return [];
     
     const visibleData = data.slice(startIndex, endIndex + 1);
-    const visibleYears = new Set(visibleData.map(d => d.year));
+    const visibleYears = Array.from(new Set(visibleData.map(d => d.year)));
     const tickLabels: string[] = [];
-    const yearLabelMap = new Map<number, string>();
-
-    // Find the first data point for each visible year to use as the label position
-    for (const year of visibleYears) {
-        const firstEntryOfYear = visibleData.find(d => d.year === year);
-        if (firstEntryOfYear) {
-            yearLabelMap.set(year, firstEntryOfYear.label);
-        }
-    }
 
     // Determine how many labels to show based on the visible range
     const visibleRange = endIndex - startIndex;
-    const maxLabels = 10;
-    const yearStep = Math.ceil(visibleYears.size / maxLabels) || 1;
+    let maxLabels = 10;
+    if (visibleRange < 24) maxLabels = 12; // more labels if zoomed in
+    else if (visibleRange < 60) maxLabels = 10;
+    else maxLabels = 8;
 
-    let lastYear = -1;
-    for (const [year, label] of yearLabelMap.entries()) {
-        if (lastYear === -1 || (year - lastYear >= yearStep)) {
-            tickLabels.push(label);
-            lastYear = year;
+
+    const yearStep = Math.ceil(visibleYears.length / maxLabels) || 1;
+
+    let lastYear = -Infinity;
+    visibleYears.forEach((year, i) => {
+        if (year >= lastYear + yearStep || i === 0 || i === visibleYears.length - 1) {
+            const firstEntryOfYear = visibleData.find(d => d.year === year);
+            if (firstEntryOfYear) {
+                tickLabels.push(firstEntryOfYear.label);
+                lastYear = year;
+            }
         }
-    }
+    });
     
-    // Ensure the last year is always included if there's enough space
-    const lastVisibleYear = visibleData[visibleData.length - 1]?.year;
-    if (lastVisibleYear && lastVisibleYear - lastYear >= yearStep && visibleYears.size > 1) {
-         const lastEntryOfYear = visibleData.find(d => d.year === lastVisibleYear);
-         if(lastEntryOfYear) {
-            tickLabels.push(lastEntryOfYear.label);
-         }
+    // Ensure first and last are there
+    if (visibleData.length > 0) {
+        const firstLabel = visibleData[0].label;
+        const lastLabel = visibleData[visibleData.length - 1].label;
+        if (!tickLabels.includes(firstLabel)) {
+            tickLabels.unshift(firstLabel);
+        }
+        if (!tickLabels.includes(lastLabel)) {
+            tickLabels.push(lastLabel);
+        }
     }
     
     return tickLabels;
@@ -154,7 +156,7 @@ export default function GrowthChart({ data }: GrowthChartProps) {
               if (active && dataPoint) {
                 return (
                   <div className="rounded-lg border bg-background p-2.5 shadow-sm text-sm">
-                    <p className="font-medium mb-1.5">{`Age: ${dataPoint.age} (${dataPoint.year})`}</p>
+                    <p className="font-medium mb-1.5">{`Age: ${dataPoint.age} (${dataPoint.label})`}</p>
                     <div className="space-y-1">
                        <div className="flex items-center justify-between">
                         <div className="flex items-center">
@@ -215,6 +217,7 @@ export default function GrowthChart({ data }: GrowthChartProps) {
             endIndex={brushDomain?.[1]}
             onChange={handleBrushChange}
             tickFormatter={(index) => data[index]?.year.toString() ?? ""}
+            travellerWidth={10}
           />
         </ComposedChart>
       </ResponsiveContainer>
