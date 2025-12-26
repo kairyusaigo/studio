@@ -95,10 +95,10 @@ export default function Dashboard() {
         <main className="p-4 md:p-6 lg:p-8 space-y-6">
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
             <StatCard
-              title="Independence Year"
-              value={fiMetrics.fiYear || "N/A"}
+              title="Independence Date"
+              value={fiMetrics.fiDateLabel || "N/A"}
               icon={<Calendar />}
-              description="The year you're projected to reach FI."
+              description="The date you're projected to reach FI."
             />
             <StatCard
               title="FI Goal Progress"
@@ -121,7 +121,7 @@ export default function Dashboard() {
             />
              <StatCard
               title="Years to FI"
-              value={fiMetrics.yearsToFi ? `${fiMetrics.yearsToFi} years` : 'N/A'}
+              value={fiMetrics.yearsToFi ? `${fiMetrics.yearsToFi.toFixed(1)} years` : 'N/A'}
               icon={<PiggyBank />}
               description="Time until you reach financial independence."
             />
@@ -158,4 +158,3 @@ export default function Dashboard() {
     </>
   )
 }
-

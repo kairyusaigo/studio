@@ -49,8 +49,7 @@ export default function GrowthChart({ data }: GrowthChartProps) {
   }
 
   const fiDataPoint = data.find(d => d.isFi);
-  const fiAge = fiDataPoint?.age;
-  const fiYear = fiDataPoint?.year;
+  const fiLabel = fiDataPoint?.label;
 
   return (
     <ChartContainer config={chartConfig} className="h-[500px] w-full">
@@ -66,11 +65,21 @@ export default function GrowthChart({ data }: GrowthChartProps) {
         >
           <CartesianGrid strokeDasharray="3 3" vertical={false} />
           <XAxis
-            dataKey="age"
+            dataKey="label"
             tickLine={false}
             axisLine={false}
             tickMargin={8}
-            tickFormatter={(value) => `Age ${value}`}
+            // Show fewer labels to avoid clutter
+            interval={Math.ceil(data.length / 10)}
+            tickFormatter={(value, index) => {
+              // Only show year for January or first/last item
+              const item = data[index];
+              if (!item) return value;
+              if (index === 0 || index === data.length - 1 || new Date(item.label).getMonth() === 0) {
+                return item.year.toString();
+              }
+              return "";
+            }}
           />
           <YAxis
             tickFormatter={(value) => formatCurrency(value as number, 0)}
@@ -86,9 +95,9 @@ export default function GrowthChart({ data }: GrowthChartProps) {
               if (active && data) {
                 return (
                   <div className="rounded-lg border bg-background p-2.5 shadow-sm text-sm">
-                    <p className="font-medium mb-1.5">{`Age: ${label} (${data.year})`}</p>
+                    <p className="font-medium mb-1.5">{`Age: ${data.age} (${data.label})`}</p>
                     <div className="space-y-1">
-                      <div className="flex items-center justify-between">
+                       <div className="flex items-center justify-between">
                         <div className="flex items-center">
                           <div className="w-2.5 h-2.5 rounded-full mr-2" style={{backgroundColor: chartConfig.netWorth.color}}/>
                           <span>{chartConfig.netWorth.label}:</span>
@@ -123,6 +132,7 @@ export default function GrowthChart({ data }: GrowthChartProps) {
             strokeWidth={2}
             fill="url(#colorNetWorth)"
             name="Net Worth"
+            dot={false}
           />
           <Line
             type="monotone"
@@ -133,18 +143,18 @@ export default function GrowthChart({ data }: GrowthChartProps) {
             dot={false}
             name={chartConfig.fiNumber.label}
           />
-          {fiAge && (
-            <ReferenceLine x={fiAge} stroke="hsl(var(--accent-foreground))" strokeDasharray="3 3">
-              <Label value={`FI Year: ${fiYear}`} position="insideTop" fill="hsl(var(--accent-foreground))" fontSize={12} dy={-15} />
+          {fiLabel && (
+            <ReferenceLine x={fiLabel} stroke="hsl(var(--accent-foreground))" strokeDasharray="3 3">
+              <Label value={`FI Date: ${fiLabel}`} position="insideTop" fill="hsl(var(--accent-foreground))" fontSize={12} dy={-15} />
             </ReferenceLine>
           )}
            <Brush
-            dataKey="age"
+            dataKey="label"
             height={30}
             stroke="hsl(var(--primary))"
             startIndex={0}
-            endIndex={Math.min(20, data.length - 1)}
-            tickFormatter={(value) => `${value}`}
+            endIndex={Math.min(240, data.length - 1)} // Default view to 20 years
+            tickFormatter={(value) => data.find(d => d.label === value)?.year.toString() ?? ""}
           />
         </ComposedChart>
       </ResponsiveContainer>

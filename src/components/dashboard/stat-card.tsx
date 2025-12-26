@@ -28,7 +28,7 @@ export default function StatCard({
         <div className="h-6 w-6 text-muted-foreground">{icon}</div>
       </CardHeader>
       <CardContent>
-        <div className="text-2xl font-bold">{value}</div>
+        <div className="text-2xl font-bold truncate">{value}</div>
         {description && (
           <p className="text-xs text-muted-foreground">{description}</p>
         )}

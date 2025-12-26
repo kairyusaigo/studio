@@ -22,9 +22,9 @@ export function formatNumber(num: number, fractionDigits = 0): string {
 
 export function calculateFiData(plan: FinancialPlan): { chartData: ChartDataPoint[]; metrics: FIMetrics } {
   const chartData: ChartDataPoint[] = [];
-  const annualExpenses = plan.monthlyExpenses * 12;
+  const initialAnnualExpenses = plan.monthlyExpenses * 12;
   let currentNetWorth = plan.currentSavings;
-  let fiNumber = annualExpenses * FI_MULTIPLE;
+  let currentFiNumber = initialAnnualExpenses * FI_MULTIPLE;
 
   const monthlyContribution = plan.monthlyTakeHomeIncome - plan.monthlyExpenses;
   const monthlyGrowthRate = plan.investmentGrowthRate / 100 / 12;
@@ -32,56 +32,65 @@ export function calculateFiData(plan: FinancialPlan): { chartData: ChartDataPoin
 
   let fiYear: number | null = null;
   let yearsToFi: number | null = null;
+  let fiDateLabel: string | null = null;
   
-  const currentYear = new Date().getFullYear();
-  let yearsAfterFi = 0;
+  const currentDate = new Date();
+  const currentYear = currentDate.getFullYear();
+  const currentMonth = currentDate.getMonth();
 
-  for (let yearIndex = 0; yearIndex <= MAX_YEARS_TO_PROJECT; yearIndex++) {
-    const year = currentYear + yearIndex;
-    const age = plan.currentAge + yearIndex;
-    
-    let yearEndNetWorth = currentNetWorth;
-    let yearEndFiNumber = fiNumber;
+  let monthsAfterFi = 0;
+  const totalMonthsToProject = MAX_YEARS_TO_PROJECT * 12;
 
-    if (yearIndex > 0) {
-      for (let month = 0; month < 12; month++) {
-        yearEndNetWorth = yearEndNetWorth * (1 + monthlyGrowthRate) + monthlyContribution;
-        yearEndFiNumber = yearEndFiNumber * (1 + monthlyInflationRate);
-      }
-    }
+  // Add initial state
+  chartData.push({
+    label: new Date(currentYear, currentMonth).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
+    year: currentYear,
+    age: plan.currentAge,
+    netWorth: currentNetWorth,
+    fiNumber: currentFiNumber,
+    isFi: currentNetWorth >= currentFiNumber,
+  });
+
+  for (let monthIndex = 1; monthIndex <= totalMonthsToProject; monthIndex++) {
+    const newDate = new Date(currentYear, currentMonth + monthIndex);
+    const year = newDate.getFullYear();
+    const month = newDate.getMonth();
+    const age = plan.currentAge + Math.floor(monthIndex / 12) + (month > currentMonth % 12 ? (monthIndex %12 > 0 ? 1 : 0) : 0);
     
-    const isFi = yearEndNetWorth >= yearEndFiNumber;
+    currentNetWorth = currentNetWorth * (1 + monthlyGrowthRate) + monthlyContribution;
+    currentFiNumber = currentFiNumber * (1 + monthlyInflationRate);
+    
+    const isFi = currentNetWorth >= currentFiNumber;
+    const dateLabel = newDate.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
 
     chartData.push({
+      label: dateLabel,
       year,
       age,
-      netWorth: yearIndex === 0 ? plan.currentSavings : yearEndNetWorth,
-      fiNumber: yearIndex === 0 ? annualExpenses * FI_MULTIPLE : yearEndFiNumber,
+      netWorth: currentNetWorth,
+      fiNumber: currentFiNumber,
       isFi,
     });
 
     if (isFi && !fiYear) {
       fiYear = year;
-      yearsToFi = yearIndex;
+      yearsToFi = monthIndex / 12;
+      fiDateLabel = dateLabel;
     }
-
-    if (fiYear) {
-        yearsAfterFi++;
-        if (yearsAfterFi > YEARS_PAST_FI) {
-            break;
-        }
+    
+    if (fiDateLabel) {
+      monthsAfterFi++;
+      if (monthsAfterFi > (YEARS_PAST_FI * 12)) {
+          break;
+      }
     }
-
-    currentNetWorth = yearEndNetWorth;
-    fiNumber = yearEndFiNumber;
   }
   
   const fiDataPoint = chartData.find(d => d.isFi);
-  const retirementAge = fiDataPoint?.age ?? plan.currentAge + MAX_YEARS_TO_PROJECT;
+  const retirementAge = fiDataPoint?.age;
   const finalFiNumber = fiDataPoint?.fiNumber ?? chartData[chartData.length - 1].fiNumber;
 
-  const initialFiNumber = annualExpenses * FI_MULTIPLE;
-  const fiProgress = Math.min((plan.currentSavings / initialFiNumber) * 100, 100);
+  const fiProgress = Math.min((plan.currentSavings / currentFiNumber) * 100, 100);
 
   const metrics: FIMetrics = {
     fiYear,
@@ -90,6 +99,7 @@ export function calculateFiData(plan: FinancialPlan): { chartData: ChartDataPoin
     retirementAge,
     currentNetWorth: formatCurrency(plan.currentSavings, 0),
     fiNumber: formatCurrency(finalFiNumber, 0),
+    fiDateLabel: fiDateLabel,
   };
 
   return { chartData, metrics };

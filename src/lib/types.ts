@@ -10,6 +10,7 @@ export type FinancialPlan = {
 };
 
 export type ChartDataPoint = {
+  label: string;
   year: number;
   age: number;
   netWorth: number;
@@ -21,9 +22,10 @@ export type FIMetrics = {
   fiYear: number | null;
   yearsToFi: number | null;
   fiProgress: number;
-  retirementAge: number;
+  retirementAge: number | undefined;
   currentNetWorth: string;
   fiNumber: string;
+  fiDateLabel: string | null;
 };
 
 export type Transaction = {
