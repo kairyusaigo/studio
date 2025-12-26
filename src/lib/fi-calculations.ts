@@ -1,3 +1,4 @@
+
 import type { FinancialPlan, ChartDataPoint, FIMetrics } from './types';
 
 const FI_MULTIPLE = 25; // Standard 4% rule (1 / 0.04)
@@ -54,8 +55,7 @@ export function calculateFiData(plan: FinancialPlan): { chartData: ChartDataPoin
   for (let monthIndex = 1; monthIndex <= totalMonthsToProject; monthIndex++) {
     const newDate = new Date(currentYear, currentMonth + monthIndex);
     const year = newDate.getFullYear();
-    const month = newDate.getMonth();
-    const age = plan.currentAge + Math.floor(monthIndex / 12) + (month > currentMonth % 12 ? (monthIndex %12 > 0 ? 1 : 0) : 0);
+    const age = plan.currentAge + Math.floor(monthIndex / 12);
     
     currentNetWorth = currentNetWorth * (1 + monthlyGrowthRate) + monthlyContribution;
     currentFiNumber = currentFiNumber * (1 + monthlyInflationRate);
