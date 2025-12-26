@@ -13,7 +13,8 @@ import {
   CartesianGrid,
   ReferenceLine,
   ResponsiveContainer,
-  Label
+  Label,
+  Brush
 } from "recharts"
 import {
   ChartContainer,
@@ -33,7 +34,7 @@ const chartConfig = {
     color: "hsl(var(--primary))",
   },
   fiNumber: {
-    label: "Independence Target",
+    label: "FI Target",
     color: "hsl(var(--destructive))",
   },
 } satisfies ChartConfig
@@ -52,14 +53,14 @@ export default function GrowthChart({ data }: GrowthChartProps) {
   const fiYear = fiDataPoint?.year;
 
   return (
-    <ChartContainer config={chartConfig} className="h-[400px] w-full cursor-grab active:cursor-grabbing">
+    <ChartContainer config={chartConfig} className="h-[500px] w-full">
       <ResponsiveContainer>
         <ComposedChart
           data={data}
           margin={{
             top: 20,
             right: 20,
-            bottom: 20,
+            bottom: 40,
             left: 20,
           }}
         >
@@ -130,13 +131,21 @@ export default function GrowthChart({ data }: GrowthChartProps) {
             strokeWidth={2}
             strokeDasharray="5 5"
             dot={false}
-            name="FI Number"
+            name={chartConfig.fiNumber.label}
           />
           {fiAge && (
             <ReferenceLine x={fiAge} stroke="hsl(var(--accent-foreground))" strokeDasharray="3 3">
               <Label value={`FI Year: ${fiYear}`} position="insideTop" fill="hsl(var(--accent-foreground))" fontSize={12} dy={-15} />
             </ReferenceLine>
           )}
+           <Brush
+            dataKey="age"
+            height={30}
+            stroke="hsl(var(--primary))"
+            startIndex={0}
+            endIndex={Math.min(20, data.length - 1)}
+            tickFormatter={(value) => `${value}`}
+          />
         </ComposedChart>
       </ResponsiveContainer>
     </ChartContainer>
