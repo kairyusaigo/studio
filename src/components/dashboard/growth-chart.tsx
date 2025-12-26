@@ -80,30 +80,33 @@ export default function GrowthChart({ data }: GrowthChartProps) {
           />
           <Tooltip
             cursor={{ strokeDasharray: '3 3' }}
-            content={
-              <ChartTooltipContent
-                labelFormatter={(label, payload) => {
-                    const data = payload?.[0]?.payload;
-                    if (data) {
-                      return `Age ${label} (${data.year})`;
-                    }
-                    return `Age ${label}`;
-                  }
-                }
-                formatter={(value, name, props) => {
-                  const item = chartConfig[name as keyof typeof chartConfig];
-                  return (
-                    <div className="flex items-center gap-2">
-                        <div className="w-2.5 h-2.5 rounded-full" style={{backgroundColor: item?.color}}></div>
-                        <div className="flex flex-1 justify-between">
-                            <span>{item?.label}</span>
-                            <span className="font-bold">{formatCurrency(value as number)}</span>
+            content={({ active, payload, label }) => {
+              const data = payload?.[0]?.payload;
+              if (active && data) {
+                return (
+                  <div className="rounded-lg border bg-background p-2.5 shadow-sm text-sm">
+                    <p className="font-medium mb-1.5">{`Age: ${label} (${data.year})`}</p>
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center">
+                          <div className="w-2.5 h-2.5 rounded-full mr-2" style={{backgroundColor: chartConfig.netWorth.color}}/>
+                          <span>{chartConfig.netWorth.label}:</span>
                         </div>
+                        <span className="font-bold ml-4">{formatCurrency(data.netWorth)}</span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center">
+                          <div className="w-2.5 h-2.5 rounded-full mr-2" style={{backgroundColor: chartConfig.fiNumber.color}}/>
+                          <span>{chartConfig.fiNumber.label}:</span>
+                        </div>
+                        <span className="font-bold ml-4">{formatCurrency(data.fiNumber)}</span>
+                      </div>
                     </div>
-                  )
-                }}
-              />
-            }
+                  </div>
+                );
+              }
+              return null;
+            }}
           />
           <Legend content={<ChartLegendContent />} />
           <defs>
