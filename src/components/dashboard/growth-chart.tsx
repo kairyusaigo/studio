@@ -2,6 +2,7 @@
 "use client"
 
 import type { ChartDataPoint } from "@/lib/types"
+import { useState } from "react";
 import {
   ComposedChart,
   Area,
@@ -40,6 +41,14 @@ const chartConfig = {
 } satisfies ChartConfig
 
 export default function GrowthChart({ data }: GrowthChartProps) {
+  const [brushDomain, setBrushDomain] = useState<[number, number] | undefined>(
+    () => {
+      if (data.length === 0) return undefined;
+      const endIndex = Math.min(240, data.length - 1);
+      return [0, endIndex];
+    }
+  );
+
   if (data.length === 0) {
     return (
       <div className="flex items-center justify-center h-[400px] text-muted-foreground">
@@ -47,6 +56,12 @@ export default function GrowthChart({ data }: GrowthChartProps) {
       </div>
     )
   }
+  
+  const handleBrushChange = (newDomain: any) => {
+    if (newDomain) {
+      setBrushDomain([newDomain.startIndex, newDomain.endIndex]);
+    }
+  };
 
   const fiDataPoint = data.find(d => d.isFi);
   const fiLabel = fiDataPoint?.label;
@@ -69,10 +84,8 @@ export default function GrowthChart({ data }: GrowthChartProps) {
             tickLine={false}
             axisLine={false}
             tickMargin={8}
-            // Show fewer labels to avoid clutter
             interval={Math.ceil(data.length / 10)}
             tickFormatter={(value, index) => {
-              // Only show year for January or first/last item
               const item = data[index];
               if (!item) return value;
               if (index === 0 || index === data.length - 1 || new Date(item.label).getMonth() === 0) {
@@ -80,6 +93,7 @@ export default function GrowthChart({ data }: GrowthChartProps) {
               }
               return "";
             }}
+             domain={brushDomain}
           />
           <YAxis
             tickFormatter={(value) => formatCurrency(value as number, 0)}
@@ -91,25 +105,25 @@ export default function GrowthChart({ data }: GrowthChartProps) {
           <Tooltip
             cursor={{ strokeDasharray: '3 3' }}
             content={({ active, payload, label }) => {
-              const data = payload?.[0]?.payload;
-              if (active && data) {
+              const dataPoint = data.find(d => d.label === label);
+              if (active && dataPoint) {
                 return (
                   <div className="rounded-lg border bg-background p-2.5 shadow-sm text-sm">
-                    <p className="font-medium mb-1.5">{`Age: ${data.age} (${data.label})`}</p>
+                    <p className="font-medium mb-1.5">{`Age: ${dataPoint.age} (${dataPoint.year})`}</p>
                     <div className="space-y-1">
                        <div className="flex items-center justify-between">
                         <div className="flex items-center">
                           <div className="w-2.5 h-2.5 rounded-full mr-2" style={{backgroundColor: chartConfig.netWorth.color}}/>
                           <span>{chartConfig.netWorth.label}:</span>
                         </div>
-                        <span className="font-bold ml-4">{formatCurrency(data.netWorth)}</span>
+                        <span className="font-bold ml-4">{formatCurrency(dataPoint.netWorth)}</span>
                       </div>
                       <div className="flex items-center justify-between">
                         <div className="flex items-center">
                           <div className="w-2.5 h-2.5 rounded-full mr-2" style={{backgroundColor: chartConfig.fiNumber.color}}/>
                           <span>{chartConfig.fiNumber.label}:</span>
                         </div>
-                        <span className="font-bold ml-4">{formatCurrency(data.fiNumber)}</span>
+                        <span className="font-bold ml-4">{formatCurrency(dataPoint.fiNumber)}</span>
                       </div>
                     </div>
                   </div>
@@ -152,8 +166,9 @@ export default function GrowthChart({ data }: GrowthChartProps) {
             dataKey="label"
             height={30}
             stroke="hsl(var(--primary))"
-            startIndex={0}
-            endIndex={Math.min(240, data.length - 1)} // Default view to 20 years
+            startIndex={brushDomain?.[0]}
+            endIndex={brushDomain?.[1]}
+            onChange={handleBrushChange}
             tickFormatter={(value) => data.find(d => d.label === value)?.year.toString() ?? ""}
           />
         </ComposedChart>
