@@ -2,7 +2,7 @@
 "use client"
 
 import type { ChartDataPoint } from "@/lib/types"
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import {
   ComposedChart,
   Area,
@@ -40,6 +40,49 @@ const chartConfig = {
   },
 } satisfies ChartConfig
 
+// Function to get ticks for the X-axis to display years nicely
+const getYearTicks = (data: ChartDataPoint[], startIndex: number, endIndex: number) => {
+    if (!data || data.length === 0) return [];
+    
+    const visibleData = data.slice(startIndex, endIndex + 1);
+    const visibleYears = new Set(visibleData.map(d => d.year));
+    const tickLabels: string[] = [];
+    const yearLabelMap = new Map<number, string>();
+
+    // Find the first data point for each visible year to use as the label position
+    for (const year of visibleYears) {
+        const firstEntryOfYear = visibleData.find(d => d.year === year);
+        if (firstEntryOfYear) {
+            yearLabelMap.set(year, firstEntryOfYear.label);
+        }
+    }
+
+    // Determine how many labels to show based on the visible range
+    const visibleRange = endIndex - startIndex;
+    const maxLabels = 10;
+    const yearStep = Math.ceil(visibleYears.size / maxLabels) || 1;
+
+    let lastYear = -1;
+    for (const [year, label] of yearLabelMap.entries()) {
+        if (lastYear === -1 || (year - lastYear >= yearStep)) {
+            tickLabels.push(label);
+            lastYear = year;
+        }
+    }
+    
+    // Ensure the last year is always included if there's enough space
+    const lastVisibleYear = visibleData[visibleData.length - 1]?.year;
+    if (lastVisibleYear && lastVisibleYear - lastYear >= yearStep && visibleYears.size > 1) {
+         const lastEntryOfYear = visibleData.find(d => d.year === lastVisibleYear);
+         if(lastEntryOfYear) {
+            tickLabels.push(lastEntryOfYear.label);
+         }
+    }
+    
+    return tickLabels;
+};
+
+
 export default function GrowthChart({ data }: GrowthChartProps) {
   const [brushDomain, setBrushDomain] = useState<[number, number] | undefined>(
     () => {
@@ -66,6 +109,11 @@ export default function GrowthChart({ data }: GrowthChartProps) {
   const fiDataPoint = data.find(d => d.isFi);
   const fiLabel = fiDataPoint?.label;
 
+  const startIndex = brushDomain?.[0] ?? 0;
+  const endIndex = brushDomain?.[1] ?? data.length - 1;
+  const yearTicks = useMemo(() => getYearTicks(data, startIndex, endIndex), [data, startIndex, endIndex]);
+
+
   return (
     <ChartContainer config={chartConfig} className="h-[500px] w-full">
       <ResponsiveContainer>
@@ -84,16 +132,13 @@ export default function GrowthChart({ data }: GrowthChartProps) {
             tickLine={false}
             axisLine={false}
             tickMargin={8}
-            interval={Math.ceil(data.length / 10)}
-            tickFormatter={(value, index) => {
-              const item = data[index];
-              if (!item) return value;
-              if (index === 0 || index === data.length - 1 || new Date(item.label).getMonth() === 0) {
-                return item.year.toString();
-              }
-              return "";
+            ticks={yearTicks}
+            tickFormatter={(label) => {
+                const point = data.find(d => d.label === label);
+                return point ? point.year.toString() : '';
             }}
-             domain={brushDomain}
+             domain={[data[startIndex]?.label, data[endIndex]?.label]}
+             type="category"
           />
           <YAxis
             tickFormatter={(value) => formatCurrency(value as number, 0)}
@@ -169,7 +214,7 @@ export default function GrowthChart({ data }: GrowthChartProps) {
             startIndex={brushDomain?.[0]}
             endIndex={brushDomain?.[1]}
             onChange={handleBrushChange}
-            tickFormatter={(value) => data.find(d => d.label === value)?.year.toString() ?? ""}
+            tickFormatter={(index) => data[index]?.year.toString() ?? ""}
           />
         </ComposedChart>
       </ResponsiveContainer>
