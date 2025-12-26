@@ -1,3 +1,4 @@
+
 "use client"
 
 import type { ChartDataPoint } from "@/lib/types"
@@ -32,7 +33,7 @@ const chartConfig = {
     color: "hsl(var(--primary))",
   },
   fiNumber: {
-    label: "FI Number",
+    label: "Independence Target",
     color: "hsl(var(--destructive))",
   },
 } satisfies ChartConfig
@@ -51,7 +52,7 @@ export default function GrowthChart({ data }: GrowthChartProps) {
   const fiYear = fiDataPoint?.year;
 
   return (
-    <ChartContainer config={chartConfig} className="h-[400px] w-full">
+    <ChartContainer config={chartConfig} className="h-[400px] w-full cursor-grab active:cursor-grabbing">
       <ResponsiveContainer>
         <ComposedChart
           data={data}
@@ -71,7 +72,7 @@ export default function GrowthChart({ data }: GrowthChartProps) {
             tickFormatter={(value) => `Age ${value}`}
           />
           <YAxis
-            tickFormatter={(value) => formatCurrency(value as number, 0).replace('$', '$/')}
+            tickFormatter={(value) => formatCurrency(value as number, 0)}
             tickLine={false}
             axisLine={false}
             tickMargin={8}
@@ -79,15 +80,30 @@ export default function GrowthChart({ data }: GrowthChartProps) {
           />
           <Tooltip
             cursor={{ strokeDasharray: '3 3' }}
-            content={<ChartTooltipContent 
-                formatter={(value, name) => (
-                    <div className="flex flex-col">
-                        <span className="text-sm font-medium">{name === 'netWorth' ? 'Net Worth' : 'FI Number'}</span>
-                        <span className="text-lg font-bold">{formatCurrency(value as number)}</span>
+            content={
+              <ChartTooltipContent
+                labelFormatter={(label, payload) => {
+                    const data = payload?.[0]?.payload;
+                    if (data) {
+                      return `Age ${label} (${data.year})`;
+                    }
+                    return `Age ${label}`;
+                  }
+                }
+                formatter={(value, name, props) => {
+                  const item = chartConfig[name as keyof typeof chartConfig];
+                  return (
+                    <div className="flex items-center gap-2">
+                        <div className="w-2.5 h-2.5 rounded-full" style={{backgroundColor: item?.color}}></div>
+                        <div className="flex flex-1 justify-between">
+                            <span>{item?.label}</span>
+                            <span className="font-bold">{formatCurrency(value as number)}</span>
+                        </div>
                     </div>
-                )}
-                labelFormatter={(label, payload) => `Age ${label}`}
-            />}
+                  )
+                }}
+              />
+            }
           />
           <Legend content={<ChartLegendContent />} />
           <defs>
@@ -115,7 +131,7 @@ export default function GrowthChart({ data }: GrowthChartProps) {
           />
           {fiAge && (
             <ReferenceLine x={fiAge} stroke="hsl(var(--accent-foreground))" strokeDasharray="3 3">
-              <Label value={`FI Year: ${fiYear}`} position="insideTop" fill="hsl(var(--accent-foreground))" fontSize={12} dy={-10} />
+              <Label value={`FI Year: ${fiYear}`} position="insideTop" fill="hsl(var(--accent-foreground))" fontSize={12} dy={-15} />
             </ReferenceLine>
           )}
         </ComposedChart>
