@@ -22,9 +22,7 @@ import Header from "./header"
 import ControlPanel from "./control-panel"
 import StatCard from "./stat-card"
 import GrowthChart from "./growth-chart"
-import BudgetTracker from "./budget-tracker"
 import { Skeleton } from "../ui/skeleton"
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../ui/tooltip"
 
 const debouncedSetDocument = debounce(setDocumentNonBlocking, 1000);
 
@@ -83,10 +81,6 @@ export default function Dashboard() {
     );
   }
 
-  const budgetTab = (
-    <TabsTrigger value="budget" disabled={!user}>Budget & Expenses</TabsTrigger>
-  );
-
   return (
     <>
       <ControlPanel plan={plan} setPlan={handleSetPlan} />
@@ -129,18 +123,6 @@ export default function Dashboard() {
           <Tabs defaultValue="forecast">
             <TabsList>
               <TabsTrigger value="forecast">Growth Forecast</TabsTrigger>
-               {user ? (
-                budgetTab
-              ) : (
-                <TooltipProvider>
-                  <Tooltip>
-                    <TooltipTrigger asChild>{budgetTab}</TooltipTrigger>
-                    <TooltipContent>
-                      <p>Sign in to track expenses</p>
-                    </TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
-              )}
             </TabsList>
             <TabsContent value="forecast">
               <Card>
@@ -148,9 +130,6 @@ export default function Dashboard() {
                   <GrowthChart data={chartData} />
                 </CardContent>
               </Card>
-            </TabsContent>
-            <TabsContent value="budget">
-              <BudgetTracker />
             </TabsContent>
           </Tabs>
         </main>
