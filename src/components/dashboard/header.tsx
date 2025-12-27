@@ -1,11 +1,9 @@
 
 "use client"
 
-import React, { useEffect, useState } from 'react'
-import Image from 'next/image'
+import React from 'react'
 import {
   Flame,
-  Bot,
   User,
   LogOut,
   Settings,
@@ -22,7 +20,6 @@ import {
 import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { PlaceHolderImages } from '@/lib/placeholder-images'
-import SavingsSuggestions from './savings-suggestions'
 import { useUser, useAuth } from '@/firebase'
 import { useRouter } from 'next/navigation'
 
@@ -53,13 +50,6 @@ export default function Header() {
       </div>
 
       <div className="flex w-full items-center justify-end gap-4">
-        <SavingsSuggestions>
-          <Button variant="outline" size="sm">
-            <Bot className="mr-2 h-4 w-4" />
-            AI Suggestions
-          </Button>
-        </SavingsSuggestions>
-
         {user ? (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
