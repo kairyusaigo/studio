@@ -90,11 +90,19 @@ export default function Auth() {
       }
     }, (error) => {
         setIsSigningIn(false);
-        toast({
-            title: 'Authentication Error',
-            description: error.message,
-            variant: 'destructive',
-        });
+        if (error.code === 'auth/operation-not-allowed') {
+            toast({
+                title: 'Authentication Method Not Enabled',
+                description: 'Please enable this sign-in method in your Firebase console.',
+                variant: 'destructive',
+            });
+        } else {
+            toast({
+                title: 'Authentication Error',
+                description: error.message,
+                variant: 'destructive',
+            });
+        }
     });
 
     return () => {
