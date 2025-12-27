@@ -24,7 +24,7 @@ import { Input } from '../ui/input'
 import { formatCurrency, formatNumber } from '@/lib/fi-calculations'
 import { Button } from '../ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card'
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '../ui/accordion'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Separator } from '../ui/separator'
 
 type FinancialPlanFormProps = {
@@ -171,99 +171,93 @@ export default function FinancialPlanForm({ plan, setPlan }: FinancialPlanFormPr
             <CardTitle>Financial Plan</CardTitle>
         </CardHeader>
         <CardContent>
-             <Accordion type="multiple" defaultValue={['item-1', 'item-2', 'item-3', 'item-4']} className="w-full">
-                <AccordionItem value="item-1">
-                    <AccordionTrigger className="text-lg font-semibold">Net Worth</AccordionTrigger>
-                    <AccordionContent className="pt-4 grid md:grid-cols-2 gap-6">
-                        <AccountList
-                            title="Assets"
-                            accounts={plan.assets}
-                            onUpdate={handleAssetUpdate}
-                            onAdd={handleAddAsset}
-                            onRemove={handleRemoveAsset}
-                            icon={<Briefcase/>}
-                        />
-                        <AccountList
-                            title="Debts & Mortgages"
-                            accounts={plan.debts}
-                            onUpdate={handleDebtUpdate}
-                            onAdd={handleAddDebt}
-                            onRemove={handleRemoveDebt}
-                            icon={<CreditCard />}
-                        />
-                    </AccordionContent>
-                </AccordionItem>
-                <AccordionItem value="item-2">
-                    <AccordionTrigger className="text-lg font-semibold">Income & Expenses</AccordionTrigger>
-                    <AccordionContent className="pt-4 grid md:grid-cols-2 gap-8">
-                        <SliderControl
-                            label="Monthly Take Home Income"
-                            inputId="monthly-take-home-income"
-                            icon={<Banknote />}
-                            value={plan.monthlyTakeHomeIncome}
-                            onValueChange={([v]) => setPlan({ monthlyTakeHomeIncome: v })}
-                            min={0}
-                            max={20000}
-                            step={250}
-                            format={formatCurrency}
-                        />
-                        <SliderControl
-                            label="Monthly Expenses"
-                            inputId="monthly-expenses"
-                            icon={<Home />}
-                            value={plan.monthlyExpenses}
-                            onValueChange={([v]) => setPlan({ monthlyExpenses: v })}
-                            min={1000}
-                            max={15000}
-                            step={100}
-                            format={formatCurrency}
-                        />
-                    </AccordionContent>
-                </AccordionItem>
-                <AccordionItem value="item-3">
-                    <AccordionTrigger className="text-lg font-semibold">Demographics</AccordionTrigger>
-                    <AccordionContent className="pt-4">
-                         <SliderControl
-                            label="Current Age"
-                            inputId="current-age"
-                            icon={<Users />}
-                            value={plan.currentAge}
-                            onValueChange={([v]) => setPlan({ currentAge: v })}
-                            min={18}
-                            max={70}
-                            step={1}
-                            format={(v) => `${v} years`}
-                        />
-                    </AccordionContent>
-                </AccordionItem>
-                <AccordionItem value="item-4">
-                    <AccordionTrigger className="text-lg font-semibold">Market Assumptions</AccordionTrigger>
-                    <AccordionContent className="pt-4 grid md:grid-cols-2 gap-8">
-                        <SliderControl
-                            label="Investment Growth"
-                            inputId="investment-growth"
-                            icon={<TrendingUp />}
-                            value={plan.investmentGrowthRate}
-                            onValueChange={([v]) => setPlan({ investmentGrowthRate: v })}
-                            min={0}
-                            max={15}
-                            step={0.1}
-                            format={(v) => `${v.toFixed(1)}%`}
-                        />
-                        <SliderControl
-                            label="Inflation Rate"
-                            inputId="inflation-rate"
-                            icon={<Percent />}
-                            value={plan.inflationRate}
-                            onValueChange={([v]) => setPlan({ inflationRate: v })}
-                            min={0}
-                            max={10}
-                            step={0.1}
-                            format={(v) => `${v.toFixed(1)}%`}
-                        />
-                    </AccordionContent>
-                </AccordionItem>
-            </Accordion>
+             <Tabs defaultValue="net-worth" className="w-full">
+                <TabsList className="grid w-full grid-cols-4">
+                    <TabsTrigger value="net-worth">Net Worth</TabsTrigger>
+                    <TabsTrigger value="income-expenses">Income/Expenses</TabsTrigger>
+                    <TabsTrigger value="demographics">Demographics</TabsTrigger>
+                    <TabsTrigger value="assumptions">Assumptions</TabsTrigger>
+                </TabsList>
+                <TabsContent value="net-worth" className="pt-4 grid md:grid-cols-2 gap-6">
+                    <AccountList
+                        title="Assets"
+                        accounts={plan.assets}
+                        onUpdate={handleAssetUpdate}
+                        onAdd={handleAddAsset}
+                        onRemove={handleRemoveAsset}
+                        icon={<Briefcase/>}
+                    />
+                    <AccountList
+                        title="Debts & Mortgages"
+                        accounts={plan.debts}
+                        onUpdate={handleDebtUpdate}
+                        onAdd={handleAddDebt}
+                        onRemove={handleRemoveDebt}
+                        icon={<CreditCard />}
+                    />
+                </TabsContent>
+                <TabsContent value="income-expenses" className="pt-4 grid md:grid-cols-2 gap-8">
+                     <SliderControl
+                        label="Monthly Take Home Income"
+                        inputId="monthly-take-home-income"
+                        icon={<Banknote />}
+                        value={plan.monthlyTakeHomeIncome}
+                        onValueChange={([v]) => setPlan({ monthlyTakeHomeIncome: v })}
+                        min={0}
+                        max={20000}
+                        step={250}
+                        format={formatCurrency}
+                    />
+                    <SliderControl
+                        label="Monthly Expenses"
+                        inputId="monthly-expenses"
+                        icon={<Home />}
+                        value={plan.monthlyExpenses}
+                        onValueChange={([v]) => setPlan({ monthlyExpenses: v })}
+                        min={1000}
+                        max={15000}
+                        step={100}
+                        format={formatCurrency}
+                    />
+                </TabsContent>
+                <TabsContent value="demographics" className="pt-4">
+                    <SliderControl
+                        label="Current Age"
+                        inputId="current-age"
+                        icon={<Users />}
+                        value={plan.currentAge}
+                        onValueCodeChange={([v]) => setPlan({ currentAge: v })}
+                        min={18}
+                        max={70}
+                        step={1}
+                        format={(v) => `${v} years`}
+                    />
+                </TabsContent>
+                <TabsContent value="assumptions" className="pt-4 grid md:grid-cols-2 gap-8">
+                    <SliderControl
+                        label="Investment Growth"
+                        inputId="investment-growth"
+                        icon={<TrendingUp />}
+                        value={plan.investmentGrowthRate}
+                        onValueChange={([v]) => setPlan({ investmentGrowthRate: v })}
+                        min={0}
+                        max={15}
+                        step={0.1}
+                        format={(v) => `${v.toFixed(1)}%`}
+                    />
+                    <SliderControl
+                        label="Inflation Rate"
+                        inputId="inflation-rate"
+                        icon={<Percent />}
+                        value={plan.inflationRate}
+                        onValueChange={([v]) => setPlan({ inflationRate: v })}
+                        min={0}
+                        max={10}
+                        step={0.1}
+                        format={(v) => `${v.toFixed(1)}%`}
+                    />
+                </TabsContent>
+            </Tabs>
         </CardContent>
     </Card>
   )
