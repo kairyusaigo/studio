@@ -117,6 +117,9 @@ export default function GrowthChart({ data }: GrowthChartProps) {
   const endIndex = brushDomain?.[1] ?? data.length - 1;
   const yearTicks = useMemo(() => getYearTicks(data, startIndex, endIndex), [data, startIndex, endIndex]);
   const visibleRangeInMonths = (endIndex - startIndex + 1);
+  const visibleData = data.slice(startIndex, endIndex + 1);
+  const firstVisibleLabel = visibleData[0]?.label;
+  const lastVisibleLabel = visibleData[visibleData.length - 1]?.label;
 
 
   return (
@@ -139,13 +142,14 @@ export default function GrowthChart({ data }: GrowthChartProps) {
             tickMargin={8}
             ticks={yearTicks}
             tickFormatter={(label) => {
-                const point = data.find(d => d.label === label);
-                if (!point) return '';
-                // If zoomed in to 3 years or less, show month abbreviation
                 if (visibleRangeInMonths <= 36) {
-                    return point.label.split(' ')[0];
+                    if (label === firstVisibleLabel || label === lastVisibleLabel) {
+                        return label; // Show full "Mon Year"
+                    }
+                    return label.split(' ')[0]; // Show only "Mon"
                 }
-                return point.year.toString();
+                const point = data.find(d => d.label === label);
+                return point ? point.year.toString() : '';
             }}
              domain={[data[startIndex]?.label, data[endIndex]?.label]}
              type="category"
