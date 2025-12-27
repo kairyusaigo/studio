@@ -175,7 +175,7 @@ export default function FinancialPlanForm({ plan, setPlan }: FinancialPlanFormPr
                 <TabsList className="grid w-full grid-cols-4">
                     <TabsTrigger value="net-worth">Net Worth</TabsTrigger>
                     <TabsTrigger value="income-expenses">Income/Expenses</TabsTrigger>
-                    <TabsTrigger value="demographics">Demographics</TabsTrigger>
+                    <TabsTrigger value="profile">User Profile</TabsTrigger>
                     <TabsTrigger value="assumptions">Assumptions</TabsTrigger>
                 </TabsList>
                 <TabsContent value="net-worth" className="pt-4 grid md:grid-cols-2 gap-6">
@@ -220,7 +220,7 @@ export default function FinancialPlanForm({ plan, setPlan }: FinancialPlanFormPr
                         format={formatCurrency}
                     />
                 </TabsContent>
-                <TabsContent value="demographics" className="pt-4">
+                <TabsContent value="profile" className="pt-4">
                     <SliderControl
                         label="Current Age"
                         inputId="current-age"
