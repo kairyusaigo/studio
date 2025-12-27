@@ -23,7 +23,11 @@ export function formatNumber(num: number, fractionDigits = 0): string {
 
 export function calculateFiData(plan: FinancialPlan): { chartData: ChartDataPoint[]; metrics: FIMetrics } {
   const chartData: ChartDataPoint[] = [];
-  let currentNetWorth = plan.currentSavings;
+
+  const currentAssets = plan.assets.reduce((sum, asset) => sum + asset.amount, 0);
+  const currentDebts = plan.debts.reduce((sum, debt) => sum + debt.amount, 0);
+  let currentNetWorth = currentAssets - currentDebts;
+  
   let annualExpenses = plan.monthlyExpenses * 12;
 
   const monthlyContribution = plan.monthlyTakeHomeIncome - plan.monthlyExpenses;
@@ -54,7 +58,7 @@ export function calculateFiData(plan: FinancialPlan): { chartData: ChartDataPoin
   for (let monthIndex = 1; monthIndex <= totalMonthsToProject; monthIndex++) {
     const newDate = new Date(currentYear, currentMonth + monthIndex);
     const year = newDate.getFullYear();
-    const age = plan.currentAge + Math.floor((monthIndex -1) / 12);
+    const age = plan.currentAge + Math.floor(monthIndex / 12);
     
     // Compounding net worth monthly
     currentNetWorth = currentNetWorth * (1 + monthlyGrowthRate) + monthlyContribution;
@@ -90,23 +94,23 @@ export function calculateFiData(plan: FinancialPlan): { chartData: ChartDataPoin
     }
   }
   
+  const initialNetWorth = currentAssets - currentDebts;
   const initialFiNumber = (plan.monthlyExpenses * 12) * FI_MULTIPLE;
   const fiDataPoint = chartData.find(d => d.isFi);
   const retirementAge = fiDataPoint?.age;
   const finalFiNumber = fiDataPoint?.fiNumber ?? chartData[chartData.length - 1].fiNumber;
 
-  const fiProgress = Math.min((plan.currentSavings / initialFiNumber) * 100, 100);
+  const fiProgress = Math.min((initialNetWorth / initialFiNumber) * 100, 100);
 
   const metrics: FIMetrics = {
     fiYear,
     yearsToFi,
     fiProgress,
     retirementAge,
-    currentNetWorth: formatCurrency(plan.currentSavings, 0),
+    currentNetWorth: formatCurrency(initialNetWorth, 0),
     fiNumber: formatCurrency(finalFiNumber, 0),
     fiDateLabel: fiDateLabel,
   };
 
   return { chartData, metrics };
 }
-

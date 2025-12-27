@@ -36,8 +36,27 @@
           "type": "string",
           "description": "Reference to UserProfile."
         },
-        "currentSavings": {
-            "type": "number"
+        "assets": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "name": {"type": "string"},
+                    "amount": {"type": "number"}
+                },
+                "required": ["name", "amount"]
+            }
+        },
+        "debts": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "name": {"type": "string"},
+                    "amount": {"type": "number"}
+                },
+                "required": ["name", "amount"]
+            }
         },
         "monthlyTakeHomeIncome": {
             "type": "number"
@@ -58,7 +77,8 @@
       "required": [
         "id",
         "userId",
-        "currentSavings",
+        "assets",
+        "debts",
         "monthlyTakeHomeIncome",
         "monthlyExpenses",
         "currentAge",

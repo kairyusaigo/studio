@@ -1,7 +1,18 @@
+export type Asset = {
+  name: string;
+  amount: number;
+};
+
+export type Debt = {
+  name: string;
+  amount: number;
+};
+
 export type FinancialPlan = {
   id?: string;
   userId?: string;
-  currentSavings: number;
+  assets: Asset[];
+  debts: Debt[];
   monthlyTakeHomeIncome: number;
   monthlyExpenses: number;
   currentAge: number;
