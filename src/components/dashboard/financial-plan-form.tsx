@@ -226,7 +226,7 @@ export default function FinancialPlanForm({ plan, setPlan }: FinancialPlanFormPr
                         inputId="current-age"
                         icon={<Users />}
                         value={plan.currentAge}
-                        onValueCodeChange={([v]) => setPlan({ currentAge: v })}
+                        onValueChange={([v]) => setPlan({ currentAge: v })}
                         min={18}
                         max={70}
                         step={1}

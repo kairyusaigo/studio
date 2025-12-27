@@ -123,116 +123,119 @@ export default function GrowthChart({ data }: GrowthChartProps) {
 
 
   return (
-    <ChartContainer config={chartConfig} className="h-[500px] w-full">
-      <ResponsiveContainer>
-        <ComposedChart
-          data={data}
-          margin={{
-            top: 30,
-            right: 20,
-            bottom: 40,
-            left: 20,
-          }}
-        >
-          <CartesianGrid strokeDasharray="3 3" vertical={false} />
-          <XAxis
-            dataKey="label"
-            tickLine={false}
-            axisLine={false}
-            tickMargin={8}
-            ticks={yearTicks}
-            tickFormatter={(label) => {
-                if (visibleRangeInMonths <= 24) {
-                    if (label === firstVisibleLabel || label === lastVisibleLabel) {
-                        return label; // Show full "Mon Year"
-                    }
-                    return label.split(' ')[0]; // Show only "Mon"
-                }
-                const point = data.find(d => d.label === label);
-                return point ? point.year.toString() : '';
+    <div className="h-[500px] w-full">
+      <ChartContainer config={chartConfig} className="w-full h-full">
+        <ResponsiveContainer>
+          <ComposedChart
+            data={data}
+            margin={{
+              top: 30,
+              right: 20,
+              bottom: 40,
+              left: 20,
             }}
-             domain={[data[startIndex]?.label, data[endIndex]?.label]}
-             type="category"
-          />
-          <YAxis
-            tickFormatter={(value) => formatCurrency(value as number, 0)}
-            tickLine={false}
-            axisLine={false}
-            tickMargin={8}
-            width={80}
-          />
-          <Tooltip
-            cursor={{ strokeDasharray: '3 3' }}
-            content={({ active, payload, label }) => {
-              const dataPoint = data.find(d => d.label === label);
-              if (active && dataPoint) {
-                return (
-                  <div className="rounded-lg border bg-background p-2.5 shadow-sm text-sm">
-                    <p className="font-medium mb-1.5">{`Age: ${dataPoint.age} (${dataPoint.label})`}</p>
-                    <div className="space-y-1">
-                       <div className="flex items-center justify-between">
-                        <div className="flex items-center">
-                          <div className="w-2.5 h-2.5 rounded-full mr-2" style={{backgroundColor: chartConfig.netWorth.color}}/>
-                          <span>{chartConfig.netWorth.label}:</span>
+          >
+            <CartesianGrid strokeDasharray="3 3" vertical={false} />
+            <XAxis
+              dataKey="label"
+              tickLine={false}
+              axisLine={false}
+              tickMargin={8}
+              ticks={yearTicks}
+              tickFormatter={(label) => {
+                  if (visibleRangeInMonths <= 24) {
+                      if (label === firstVisibleLabel || label === lastVisibleLabel) {
+                          return label; // Show full "Mon Year"
+                      }
+                      return label.split(' ')[0]; // Show only "Mon"
+                  }
+                  const point = data.find(d => d.label === label);
+                  return point ? point.year.toString() : '';
+              }}
+              domain={[data[startIndex]?.label, data[endIndex]?.label]}
+              type="category"
+            />
+            <YAxis
+              tickFormatter={(value) => formatCurrency(value as number, 0)}
+              tickLine={false}
+              axisLine={false}
+              tickMargin={8}
+              width={80}
+            />
+            <Tooltip
+              cursor={{ strokeDasharray: '3 3' }}
+              content={({ active, payload, label }) => {
+                const dataPoint = data.find(d => d.label === label);
+                if (active && dataPoint) {
+                  return (
+                    <div className="rounded-lg border bg-background p-2.5 shadow-sm text-sm">
+                      <p className="font-medium mb-1.5">{`Age: ${dataPoint.age} (${dataPoint.label})`}</p>
+                      <div className="space-y-1">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center">
+                            <div className="w-2.5 h-2.5 rounded-full mr-2" style={{backgroundColor: chartConfig.netWorth.color}}/>
+                            <span>{chartConfig.netWorth.label}:</span>
+                          </div>
+                          <span className="font-bold ml-4">{formatCurrency(dataPoint.netWorth)}</span>
                         </div>
-                        <span className="font-bold ml-4">{formatCurrency(dataPoint.netWorth)}</span>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center">
-                          <div className="w-2.5 h-2.5 rounded-full mr-2" style={{backgroundColor: chartConfig.fiNumber.color}}/>
-                          <span>{chartConfig.fiNumber.label}:</span>
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center">
+                            <div className="w-2.5 h-2.5 rounded-full mr-2" style={{backgroundColor: chartConfig.fiNumber.color}}/>
+                            <span>{chartConfig.fiNumber.label}:</span>
+                          </div>
+                          <span className="font-bold ml-4">{formatCurrency(dataPoint.fiNumber)}</span>
                         </div>
-                        <span className="font-bold ml-4">{formatCurrency(dataPoint.fiNumber)}</span>
                       </div>
                     </div>
-                  </div>
-                );
-              }
-              return null;
-            }}
-          />
-          <Legend verticalAlign="top" content={<ChartLegendContent />} />
-          <defs>
-              <linearGradient id="colorNetWorth" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="hsl(var(--chart-1))" stopOpacity={0.4}/>
-                <stop offset="95%" stopColor="hsl(var(--chart-1))" stopOpacity={0}/>
-              </linearGradient>
-            </defs>
-          <Area
-            type="monotone"
-            dataKey="netWorth"
-            stroke="hsl(var(--chart-1))"
-            strokeWidth={2}
-            fill="url(#colorNetWorth)"
-            name="Net Worth"
-            dot={false}
-          />
-          <Line
-            type="monotone"
-            dataKey="fiNumber"
-            stroke="hsl(var(--destructive))"
-            strokeWidth={2}
-            strokeDasharray="5 5"
-            dot={false}
-            name={chartConfig.fiNumber.label}
-          />
-          {fiLabel && (
-            <ReferenceLine x={fiLabel} stroke="hsl(var(--accent-foreground))" strokeDasharray="3 3">
-              <Label value={`FI Date: ${fiLabel}`} position="insideTop" fill="hsl(var(--accent-foreground))" fontSize={12} dy={-15} />
-            </ReferenceLine>
-          )}
-           <Brush
-            dataKey="label"
-            height={30}
-            stroke="hsl(var(--primary))"
-            startIndex={brushDomain?.[0]}
-            endIndex={brushDomain?.[1]}
-            onChange={handleBrushChange}
-            tickFormatter={(index) => data[index]?.year.toString() ?? ""}
-            travellerWidth={10}
-          />
-        </ComposedChart>
-      </ResponsiveContainer>
-    </ChartContainer>
+                  );
+                }
+                return null;
+              }}
+            />
+            <Legend verticalAlign="top" content={<ChartLegendContent />} />
+            <defs>
+                <linearGradient id="colorNetWorth" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="hsl(var(--chart-1))" stopOpacity={0.4}/>
+                  <stop offset="95%" stopColor="hsl(var(--chart-1))" stopOpacity={0}/>
+                </linearGradient>
+              </defs>
+            <Area
+              type="monotone"
+              dataKey="netWorth"
+              stroke="hsl(var(--chart-1))"
+              strokeWidth={2}
+              fill="url(#colorNetWorth)"
+              name="Net Worth"
+              dot={false}
+            />
+            <Line
+              type="monotone"
+              dataKey="fiNumber"
+              stroke="hsl(var(--destructive))"
+              strokeWidth={2}
+              strokeDasharray="5 5"
+              dot={false}
+              name={chartConfig.fiNumber.label}
+            />
+
+            {fiLabel && (
+              <ReferenceLine x={fiLabel} stroke="hsl(var(--accent-foreground))" strokeDasharray="3 3">
+                <Label value={`FI Date: ${fiLabel}`} position="insideTop" fill="hsl(var(--accent-foreground))" fontSize={12} dy={-15} />
+              </ReferenceLine>
+            )}
+            <Brush
+              dataKey="label"
+              height={30}
+              stroke="hsl(var(--primary))"
+              startIndex={brushDomain?.[0]}
+              endIndex={brushDomain?.[1]}
+              onChange={handleBrushChange}
+              tickFormatter={(index) => data[index]?.year.toString() ?? ""}
+              travellerWidth={10}
+            />
+          </ComposedChart>
+        </ResponsiveContainer>
+      </ChartContainer>
+    </div>
   )
 }
