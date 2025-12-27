@@ -9,7 +9,7 @@ import { useDoc, useUser, useFirestore, useMemoFirebase, setDocumentNonBlocking 
 import { doc } from "firebase/firestore"
 import { debounce } from 'lodash';
 
-import { Card, CardContent } from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   TrendingUp,
   Target,
@@ -18,10 +18,10 @@ import {
   PiggyBank,
 } from "lucide-react"
 import Header from "./header"
-import ControlPanel from "./control-panel"
 import StatCard from "./stat-card"
 import GrowthChart from "./growth-chart"
 import { Skeleton } from "../ui/skeleton"
+import FinancialPlanForm from "./financial-plan-form"
 
 const debouncedSetDocument = debounce(setDocumentNonBlocking, 1000);
 
@@ -62,7 +62,7 @@ export default function Dashboard() {
 
   const fiMetrics: FIMetrics = metrics
 
-  if (isUserLoading) {
+  if (isUserLoading || isPlanLoading) {
      return (
        <div className="flex flex-col h-screen bg-background">
         <Header />
@@ -82,7 +82,6 @@ export default function Dashboard() {
 
   return (
     <>
-      <ControlPanel plan={plan} setPlan={handleSetPlan} />
       <div className="flex-1">
         <Header />
         <main className="p-4 md:p-6 lg:p-8 space-y-6">
@@ -120,10 +119,14 @@ export default function Dashboard() {
             />
           </div>
           <Card>
-            <CardContent className="pt-6">
+            <CardHeader>
+                <CardTitle>Growth Forecast</CardTitle>
+            </CardHeader>
+            <CardContent>
                 <GrowthChart data={chartData} />
             </CardContent>
           </Card>
+          <FinancialPlanForm plan={plan} setPlan={handleSetPlan} />
         </main>
       </div>
     </>

@@ -1,7 +1,7 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
-import { SidebarProvider } from '@/components/ui/sidebar';
 import Dashboard from './dashboard';
 
 export default function ClientDashboard() {
@@ -16,8 +16,6 @@ export default function ClientDashboard() {
   }
 
   return (
-    <SidebarProvider>
       <Dashboard />
-    </SidebarProvider>
   );
 }

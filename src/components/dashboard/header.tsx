@@ -1,3 +1,4 @@
+
 "use client"
 
 import React, { useEffect, useState } from 'react'
@@ -8,7 +9,6 @@ import {
   User,
   LogOut,
   Settings,
-  Sidebar as SidebarIcon,
   LogIn,
 } from 'lucide-react'
 import {
@@ -23,21 +23,14 @@ import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { PlaceHolderImages } from '@/lib/placeholder-images'
 import SavingsSuggestions from './savings-suggestions'
-import { useSidebar, SidebarTrigger } from '@/components/ui/sidebar'
 import { useUser, useAuth } from '@/firebase'
 import { useRouter } from 'next/navigation'
 
 export default function Header() {
   const userAvatar = PlaceHolderImages.find(p => p.id === "user-avatar");
-  const { isMobile, setOpen } = useSidebar();
   const { user } = useUser();
   const auth = useAuth();
   const router = useRouter();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   const handleLogout = () => {
     auth.signOut();
@@ -55,14 +48,6 @@ export default function Header() {
   return (
     <header className="sticky top-0 z-10 flex h-16 items-center gap-4 border-b bg-background/80 backdrop-blur-sm px-4 md:px-6">
       <div className="flex items-center gap-2">
-        {mounted && isMobile && (
-          <SidebarTrigger />
-        )}
-        {!isMobile && (
-            <div onClick={() => setOpen(true)} className="p-2 cursor-pointer">
-                <SidebarIcon />
-            </div>
-        )}
         <Flame className="h-6 w-6 text-primary" />
         <h1 className="text-xl font-bold tracking-tight">FirePath</h1>
       </div>
