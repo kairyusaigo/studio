@@ -9,7 +9,6 @@ import { useDoc, useUser, useFirestore, useMemoFirebase, setDocumentNonBlocking 
 import { doc } from "firebase/firestore"
 import { debounce } from 'lodash';
 
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Card, CardContent } from "@/components/ui/card"
 import {
   TrendingUp,
@@ -120,18 +119,11 @@ export default function Dashboard() {
               description="Time until you reach financial independence."
             />
           </div>
-          <Tabs defaultValue="forecast">
-            <TabsList>
-              <TabsTrigger value="forecast">Growth Forecast</TabsTrigger>
-            </TabsList>
-            <TabsContent value="forecast">
-              <Card>
-                <CardContent className="pt-6">
-                  <GrowthChart data={chartData} />
-                </CardContent>
-              </Card>
-            </TabsContent>
-          </Tabs>
+          <Card>
+            <CardContent className="pt-6">
+                <GrowthChart data={chartData} />
+            </CardContent>
+          </Card>
         </main>
       </div>
     </>
