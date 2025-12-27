@@ -67,8 +67,7 @@ export default function Dashboard() {
        <div className="flex flex-col h-screen bg-background">
         <Header />
         <div className="p-4 md:p-6 lg:p-8 space-y-6">
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-                <Skeleton className="h-[125px] w-full" />
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
                 <Skeleton className="h-[125px] w-full" />
                 <Skeleton className="h-[125px] w-full" />
                 <Skeleton className="h-[125px] w-full" />
@@ -85,19 +84,12 @@ export default function Dashboard() {
       <div className="flex-1">
         <Header />
         <main className="p-4 md:p-6 lg:p-8 space-y-6">
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             <StatCard
               title="Independence Date"
               value={fiMetrics.fiDateLabel || "N/A"}
               icon={<Calendar />}
               description="The date you're projected to reach FI."
-            />
-            <StatCard
-              title="FI Goal Progress"
-              value={`${fiMetrics.fiProgress.toFixed(1)}%`}
-              icon={<Target />}
-              description="Your progress towards your FI number."
-              progress={fiMetrics.fiProgress}
             />
             <StatCard
               title="FI Number"
