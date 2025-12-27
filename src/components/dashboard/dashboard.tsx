@@ -12,7 +12,6 @@ import { debounce } from 'lodash';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   TrendingUp,
-  Target,
   Calendar,
   Wallet,
   PiggyBank,
@@ -66,14 +65,17 @@ export default function Dashboard() {
      return (
        <div className="flex flex-col h-screen bg-background">
         <Header />
-        <div className="p-4 md:p-6 lg:p-8 space-y-6">
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <div className="grid lg:grid-cols-3 xl:grid-cols-4 gap-6 p-4 md:p-6 lg:p-8">
+            <div className="lg:col-span-2 xl:col-span-3 space-y-6">
+                <Skeleton className="h-[500px] w-full" />
+                <Skeleton className="h-[500px] w-full" />
+            </div>
+            <div className="space-y-6">
                 <Skeleton className="h-[125px] w-full" />
                 <Skeleton className="h-[125px] w-full" />
                 <Skeleton className="h-[125px] w-full" />
                 <Skeleton className="h-[125px] w-full" />
             </div>
-            <Skeleton className="h-[500px] w-full" />
         </div>
       </div>
     );
@@ -83,42 +85,49 @@ export default function Dashboard() {
     <>
       <div className="flex-1">
         <Header />
-        <main className="p-4 md:p-6 lg:p-8 space-y-6">
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-            <StatCard
-              title="Independence Date"
-              value={fiMetrics.fiDateLabel || "N/A"}
-              icon={<Calendar />}
-              description="The date you're projected to reach FI."
-            />
-            <StatCard
-              title="FI Number"
-              value={fiMetrics.fiNumber}
-              icon={<TrendingUp />}
-              description="25x your projected annual expenses at retirement."
-            />
-            <StatCard
-              title="Current Net Worth"
-              value={fiMetrics.currentNetWorth}
-              icon={<Wallet />}
-              description="Your current estimated net worth."
-            />
-             <StatCard
-              title="Years to FI"
-              value={fiMetrics.yearsToFi ? `${fiMetrics.yearsToFi.toFixed(1)} years` : 'N/A'}
-              icon={<PiggyBank />}
-              description="Time until you reach financial independence."
-            />
+        <main className="p-4 md:p-6 lg:p-8">
+          <div className="grid lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            {/* Main Content */}
+            <div className="lg:col-span-2 xl:col-span-3 space-y-6">
+              <Card>
+                <CardHeader>
+                    <CardTitle>Growth Forecast</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <GrowthChart data={chartData} />
+                </CardContent>
+              </Card>
+              <FinancialPlanForm plan={plan} setPlan={handleSetPlan} />
+            </div>
+            
+            {/* Stats Sidebar */}
+            <div className="space-y-6">
+              <StatCard
+                title="Independence Date"
+                value={fiMetrics.fiDateLabel || "N/A"}
+                icon={<Calendar />}
+                description="The date you're projected to reach FI."
+              />
+              <StatCard
+                title="FI Number"
+                value={fiMetrics.fiNumber}
+                icon={<TrendingUp />}
+                description="25x your projected annual expenses at retirement."
+              />
+              <StatCard
+                title="Current Net Worth"
+                value={fiMetrics.currentNetWorth}
+                icon={<Wallet />}
+                description="Your current estimated net worth."
+              />
+              <StatCard
+                title="Years to FI"
+                value={fiMetrics.yearsToFi ? `${fiMetrics.yearsToFi.toFixed(1)} years` : 'N/A'}
+                icon={<PiggyBank />}
+                description="Time until you reach financial independence."
+              />
+            </div>
           </div>
-          <Card>
-            <CardHeader>
-                <CardTitle>Growth Forecast</CardTitle>
-            </CardHeader>
-            <CardContent>
-                <GrowthChart data={chartData} />
-            </CardContent>
-          </Card>
-          <FinancialPlanForm plan={plan} setPlan={handleSetPlan} />
         </main>
       </div>
     </>
