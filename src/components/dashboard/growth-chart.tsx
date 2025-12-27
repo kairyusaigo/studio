@@ -32,7 +32,7 @@ type GrowthChartProps = {
 const chartConfig = {
   netWorth: {
     label: "Net Worth",
-    color: "hsl(var(--primary))",
+    color: "hsl(var(--chart-1))",
   },
   fiNumber: {
     label: "FI Target",
@@ -50,8 +50,8 @@ const getYearTicks = (data: ChartDataPoint[], startIndex: number, endIndex: numb
 
     let labels = [];
 
-    if (visibleRangeInMonths <= 36) { // Zoomed in to 3 years or less, show months
-        const monthStep = visibleRangeInMonths <= 12 ? 1 : (visibleRangeInMonths <= 24 ? 2 : 3);
+    if (visibleRangeInMonths <= 24) { // Zoomed in to 2 years or less, show months
+        const monthStep = visibleRangeInMonths <= 12 ? 1 : 2;
         for(let i = 0; i < visibleData.length; i += monthStep) {
             labels.push(visibleData[i].label);
         }
@@ -128,7 +128,7 @@ export default function GrowthChart({ data }: GrowthChartProps) {
         <ComposedChart
           data={data}
           margin={{
-            top: 20,
+            top: 30,
             right: 20,
             bottom: 40,
             left: 20,
@@ -142,7 +142,7 @@ export default function GrowthChart({ data }: GrowthChartProps) {
             tickMargin={8}
             ticks={yearTicks}
             tickFormatter={(label) => {
-                if (visibleRangeInMonths <= 36) {
+                if (visibleRangeInMonths <= 24) {
                     if (label === firstVisibleLabel || label === lastVisibleLabel) {
                         return label; // Show full "Mon Year"
                     }
@@ -191,17 +191,17 @@ export default function GrowthChart({ data }: GrowthChartProps) {
               return null;
             }}
           />
-          <Legend content={<ChartLegendContent />} />
+          <Legend verticalAlign="top" content={<ChartLegendContent />} />
           <defs>
               <linearGradient id="colorNetWorth" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.8}/>
-                <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0.1}/>
+                <stop offset="5%" stopColor="hsl(var(--chart-1))" stopOpacity={0.4}/>
+                <stop offset="95%" stopColor="hsl(var(--chart-1))" stopOpacity={0}/>
               </linearGradient>
             </defs>
           <Area
             type="monotone"
             dataKey="netWorth"
-            stroke="hsl(var(--primary))"
+            stroke="hsl(var(--chart-1))"
             strokeWidth={2}
             fill="url(#colorNetWorth)"
             name="Net Worth"
