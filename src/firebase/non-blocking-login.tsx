@@ -6,6 +6,7 @@ import {
   signInWithEmailAndPassword,
   GoogleAuthProvider,
   signInWithPopup,
+  sendPasswordResetEmail,
   // Assume getAuth and app are initialized elsewhere
 } from 'firebase/auth';
 
@@ -28,8 +29,10 @@ export function initiateEmailSignIn(authInstance: Auth, email: string, password:
   // CRITICAL: Call signInWithEmailAndPassword directly. Do NOT use 'await signInWithEmailAndPassword(...)'.
   signInWithEmailAndPassword(authInstance, email, password).catch(error => {
     // If sign-in fails (e.g., user not found), try to create a new account.
-    if (error.code === 'auth/user-not-found') {
-      initiateEmailSignUp(authInstance, email, password);
+    if (error.code === 'auth/user-not-found' || error.code === 'auth/invalid-credential') {
+      // We don't automatically create an account on failed sign-in anymore.
+      // The user must explicitly click "Create Account".
+      console.warn("Sign-in failed. User may need to create an account.", error.code);
     }
   });
   // Code continues immediately. Auth state change is handled by onAuthStateChanged listener.
@@ -41,4 +44,14 @@ export function initiateGoogleSignIn(authInstance: Auth): void {
   // CRITICAL: Call signInWithPopup directly. Do NOT use 'await signInWithPopup(...)'.
   signInWithPopup(authInstance, provider);
   // Code continues immediately. Auth state change is handled by onAuthStateChanged listener.
+}
+
+
+/** Initiate password reset email (non-blocking). */
+export function initiatePasswordReset(authInstance: Auth, email: string): void {
+    sendPasswordResetEmail(authInstance, email).catch((error) => {
+        // Errors are handled globally by onAuthStateChanged, but we can log specific
+        // password reset failures here if needed.
+        console.error("Password reset initiation failed", error);
+    });
 }

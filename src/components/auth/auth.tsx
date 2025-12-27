@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useUser, useAuth, initiateEmailSignIn, initiateGoogleSignIn } from '@/firebase';
+import { useUser, useAuth, initiateEmailSignIn, initiateEmailSignUp, initiateGoogleSignIn, initiatePasswordReset } from '@/firebase';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Flame, Loader2, ArrowLeft } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Separator } from '../ui/separator';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '../ui/alert-dialog';
 
 const GoogleIcon = () => (
     <svg className="mr-2 h-4 w-4" viewBox="0 0 24 24">
@@ -47,16 +48,38 @@ export default function Auth() {
       router.push('/');
     }
   }, [user, isUserLoading, router]);
-
-  const handleEmailSignIn = async (e: React.FormEvent) => {
+  
+  const handleEmailSignIn = (e: React.FormEvent) => {
     e.preventDefault();
     setIsSigningIn(true);
     initiateEmailSignIn(auth, email, password);
   };
   
+  const handleEmailSignUp = (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSigningIn(true);
+    initiateEmailSignUp(auth, email, password);
+  }
+
   const handleGoogleSignIn = () => {
     setIsSigningIn(true);
     initiateGoogleSignIn(auth);
+  }
+
+  const handlePasswordReset = () => {
+    if (!email) {
+        toast({
+            title: 'Email required',
+            description: 'Please enter your email address to reset your password.',
+            variant: 'destructive',
+        });
+        return;
+    }
+    initiatePasswordReset(auth, email);
+    toast({
+        title: 'Password Reset Email Sent',
+        description: `If an account exists for ${email}, a password reset link has been sent.`,
+    });
   }
 
   useEffect(() => {
@@ -110,12 +133,12 @@ export default function Auth() {
               <span className="px-4 text-xs text-muted-foreground">OR</span>
               <Separator className="flex-1" />
             </div>
-           <form onSubmit={handleEmailSignIn}>
+           <form>
             <Card>
               <CardHeader>
-                <CardTitle>Sign In / Create Account</CardTitle>
+                <CardTitle>Email & Password</CardTitle>
                 <CardDescription>
-                  Enter your email and password below. An account will be created if you don&apos;t have one.
+                  Sign in or create an account with your email.
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
@@ -124,14 +147,22 @@ export default function Auth() {
                   <Input id="email" type="email" placeholder="m@example.com" required value={email} onChange={(e) => setEmail(e.target.value)} />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="password">Password</Label>
+                  <div className='flex justify-between items-center'>
+                    <Label htmlFor="password">Password</Label>
+                    <Button type="button" variant="link" className="h-auto p-0 text-xs" onClick={handlePasswordReset}>
+                        Forgot Password?
+                    </Button>
+                  </div>
                   <Input id="password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} />
                 </div>
               </CardContent>
-              <CardFooter>
-                <Button type="submit" className="w-full" disabled={isSigningIn}>
+              <CardFooter className="flex flex-col gap-2">
+                <Button type="submit" onClick={handleEmailSignIn} className="w-full" disabled={isSigningIn}>
                   {isSigningIn ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                  Continue with Email
+                  Sign In
+                </Button>
+                <Button type="button" onClick={handleEmailSignUp} variant="secondary" className="w-full" disabled={isSigningIn}>
+                  Create Account
                 </Button>
               </CardFooter>
             </Card>
