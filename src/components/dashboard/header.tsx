@@ -12,7 +12,8 @@ import {
   Wallet,
   HelpCircle,
   Rss,
-  Menu
+  Menu,
+  Landmark
 } from 'lucide-react'
 import {
   DropdownMenu,
@@ -37,7 +38,7 @@ import { cn } from '@/lib/utils'
 
 const navItems = [
   { href: '/', label: 'Dashboard', icon: LayoutDashboard },
-  { href: '/assets-tracker', label: 'Assets Tracker', icon: Wallet },
+  { href: '/balance-tracking', label: 'Balance Tracking', icon: Landmark },
   { href: '/faq', label: 'FAQ', icon: HelpCircle },
   { href: '/blog', label: 'Blog', icon: Rss },
 ];
@@ -147,5 +148,3 @@ export default function Header() {
     </header>
   )
 }
-
-    

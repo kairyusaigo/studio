@@ -19,6 +19,7 @@ import { Calendar as CalendarIcon, CircleDollarSign, PlusCircle, Trash2, Briefca
 import { format } from 'date-fns';
 import { formatCurrency } from '@/lib/fi-calculations';
 import { Separator } from '@/components/ui/separator';
+import { useToast } from '@/hooks/use-toast';
 
 const assetSchema = z.object({
   name: z.string().min(1, 'Asset name is required'),
@@ -38,9 +39,10 @@ const snapshotSchema = z.object({
 
 type SnapshotFormData = z.infer<typeof snapshotSchema>;
 
-export default function AssetsTrackerPage() {
+export default function BalanceTrackingPage() {
   const { user } = useUser();
   const firestore = useFirestore();
+  const { toast } = useToast();
 
   const snapshotsRef = useMemoFirebase(() => {
     if (!user) return null;
@@ -69,7 +71,9 @@ export default function AssetsTrackerPage() {
   const onSubmit = (data: SnapshotFormData) => {
     if (!snapshotsRef || !user) return;
 
-    const netWorth = data.assets.reduce((sum, a) => sum + a.amount, 0) - data.debts.reduce((sum, d) => sum + d.amount, 0);
+    const totalAssets = data.assets.reduce((sum, a) => sum + a.amount, 0);
+    const totalDebts = data.debts.reduce((sum, d) => sum + d.amount, 0);
+    const netWorth = totalAssets - totalDebts;
 
     const newSnapshot: Omit<AssetSnapshot, 'id'> = {
       userId: user.uid,
@@ -80,24 +84,24 @@ export default function AssetsTrackerPage() {
     };
 
     addDocumentNonBlocking(snapshotsRef, newSnapshot);
-    reset();
+    toast({
+        title: "Snapshot Saved",
+        description: `Your net worth of ${formatCurrency(netWorth)} for ${format(data.date, 'PPP')} has been saved.`,
+    });
+    reset({
+        date: new Date(),
+        assets: [{ name: 'Checking', amount: 0 }],
+        debts: [{ name: 'Credit Card', amount: 0 }],
+    });
   };
 
-  const totalNetWorth = useMemo(() => {
-    if (!snapshots || snapshots.length === 0) return 0;
-    // Find the latest snapshot
-    const latest = snapshots.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0];
-    return latest.netWorth;
-  }, [snapshots]);
-
-
   return (
-    <div className="flex flex-col h-screen bg-background">
+    <div className="flex flex-col min-h-screen bg-background">
       <Header />
-      <main className="p-4 md:p-6 lg:p-8 space-y-6">
+      <main className="p-4 md:p-6 lg:p-8 space-y-6 flex-grow">
         <Card>
           <CardHeader>
-            <CardTitle>Add New Asset Snapshot</CardTitle>
+            <CardTitle>Add New Net Worth Snapshot</CardTitle>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
@@ -188,7 +192,7 @@ export default function AssetsTrackerPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Asset Snapshot History</CardTitle>
+            <CardTitle>Net Worth Snapshot History</CardTitle>
           </CardHeader>
           <CardContent>
             <Table>
@@ -219,5 +223,3 @@ export default function AssetsTrackerPage() {
     </div>
   );
 }
-
-    
