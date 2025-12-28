@@ -236,5 +236,5 @@ export default function BalanceTrackingPage() {
         </Card>
       </main>
     </div>
-  
-    
+  );
+}
