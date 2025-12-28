@@ -6,7 +6,7 @@ import { useForm, useFieldArray, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useUser, useFirestore, useCollection, useMemoFirebase, addDocumentNonBlocking } from '@/firebase';
-import { collection, serverTimestamp } from 'firebase/firestore';
+import { collection } from 'firebase/firestore';
 import type { AssetSnapshot } from '@/lib/types';
 import Header from '@/components/dashboard/header';
 import { Button } from '@/components/ui/button';
@@ -19,6 +19,7 @@ import { Calendar as CalendarIcon, CircleDollarSign, PlusCircle, Trash2, Briefca
 import { format } from 'date-fns';
 import { formatCurrency } from '@/lib/fi-calculations';
 import { Separator } from '@/components/ui/separator';
+import { useToast } from '@/hooks/use-toast';
 
 const assetSchema = z.object({
   name: z.string().min(1, 'Asset name is required'),
@@ -41,6 +42,7 @@ type SnapshotFormData = z.infer<typeof snapshotSchema>;
 export default function AssetsTrackerPage() {
   const { user } = useUser();
   const firestore = useFirestore();
+  const { toast } = useToast();
 
   const snapshotsRef = useMemoFirebase(() => {
     if (!user) return null;
@@ -80,7 +82,15 @@ export default function AssetsTrackerPage() {
     };
 
     addDocumentNonBlocking(snapshotsRef, newSnapshot);
-    reset();
+    toast({
+        title: "Snapshot Saved",
+        description: `Your net worth of ${formatCurrency(netWorth)} for ${format(data.date, 'PPP')} has been saved.`,
+    });
+    reset({
+      date: new Date(),
+      assets: [{ name: 'Checking', amount: 0 }],
+      debts: [{ name: 'Credit Card', amount: 0 }],
+    });
   };
 
   const totalNetWorth = useMemo(() => {
@@ -92,9 +102,9 @@ export default function AssetsTrackerPage() {
 
 
   return (
-    <div className="flex flex-col h-screen bg-background">
+    <div className="flex flex-col min-h-screen bg-background">
       <Header />
-      <main className="p-4 md:p-6 lg:p-8 space-y-6">
+      <main className="p-4 md:p-6 lg:p-8 space-y-6 flex-grow">
         <Card>
           <CardHeader>
             <CardTitle>Add New Asset Snapshot</CardTitle>
@@ -219,5 +229,3 @@ export default function AssetsTrackerPage() {
     </div>
   );
 }
-
-    
