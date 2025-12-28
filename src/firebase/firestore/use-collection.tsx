@@ -30,14 +30,10 @@ function getCollectionPath(refOrQuery: CollectionReference | Query): string {
     if (refOrQuery.type === 'collection') {
         return (refOrQuery as CollectionReference).path;
     }
-    // For queries, we need to access the private _query property.
-    // This is a common but unofficial way to get the path from a query.
-    // It might break in future Firebase SDK versions.
     const internalQuery = refOrQuery as any;
     if (internalQuery._query?.path) {
         return internalQuery._query.path.segments.join('/');
     }
-    // Fallback if the internal structure changes
     console.warn("Could not determine path for the provided Firestore query.");
     return "unknown/path";
 }
@@ -78,14 +74,14 @@ export function useCollection<T = any>(
     setIsLoading(true);
     setError(null);
 
-    // Directly use memoizedTargetRefOrQuery as it's assumed to be the final query
     const unsubscribe = onSnapshot(
       memoizedTargetRefOrQuery,
       (snapshot: QuerySnapshot<DocumentData>) => {
-        const results: ResultItemType[] = [];
-        for (const doc of snapshot.docs) {
-          results.push({ ...(doc.data() as T), id: doc.id });
-        }
+        const results: ResultItemType[] = snapshot.docs.map(doc => ({
+            ...(doc.data() as T),
+            id: doc.id
+        }));
+        
         setData(results);
         setError(null);
         setIsLoading(false);
@@ -102,13 +98,13 @@ export function useCollection<T = any>(
         setData(null)
         setIsLoading(false)
 
-        // trigger global error propagation
         errorEmitter.emit('permission-error', contextualError);
       }
     );
 
     return () => unsubscribe();
-  }, [memoizedTargetRefOrQuery]); // Re-run if the target query/reference changes.
+  }, [memoizedTargetRefOrQuery]);
+  
   if(memoizedTargetRefOrQuery && !memoizedTargetRefOrQuery.__memo) {
     throw new Error( (memoizedTargetRefOrQuery as any)?.path + ' was not properly memoized using useMemoFirebase');
   }
