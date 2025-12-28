@@ -78,7 +78,7 @@ export default function AssetsTrackerPage() {
       const planAssets = planData.assets.map(asset => ({ name: asset.name, amount: 0 }));
       replace(planAssets);
     }
-  }, [planData, replace]);
+  }, [planData]);
 
   const onSubmit = (data: SnapshotFormData) => {
     if (!snapshotsRef || !user) return;
