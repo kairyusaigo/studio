@@ -1,13 +1,13 @@
 
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useForm, useFieldArray, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, addDoc } from 'firebase/firestore';
-import type { AssetSnapshot } from '@/lib/types';
+import { useUser, useFirestore, useCollection, useMemoFirebase, useDoc } from '@/firebase';
+import { collection, addDoc, doc } from 'firebase/firestore';
+import type { AssetSnapshot, FinancialPlan } from '@/lib/types';
 import Header from '@/components/dashboard/header';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -30,8 +30,8 @@ const assetSchema = z.object({
 });
 
 const debtSchema = z.object({
-  name: z.string().min(1, 'Debt name is required'),
-  amount: z.coerce.number().min(0, 'Amount cannot be negative'),
+    name: z.string().min(1, 'Debt name is required'),
+    amount: z.coerce.number().min(0, 'Amount cannot be negative'),
 });
 
 const snapshotSchema = z.object({
@@ -42,10 +42,17 @@ const snapshotSchema = z.object({
 
 type SnapshotFormData = z.infer<typeof snapshotSchema>;
 
-export default function BalanceTrackingPage() {
+function AssetsTrackerPage() {
   const { user } = useUser();
   const firestore = useFirestore();
   const { toast } = useToast();
+
+  const planRef = useMemoFirebase(() => {
+    if (!user) return null;
+    return doc(firestore, `users/${user.uid}/financialPlans/main`);
+  }, [firestore, user]);
+
+  const { data: planData } = useDoc<FinancialPlan>(planRef);
 
   const snapshotsRef = useMemoFirebase(() => {
     if (!user) return null;
@@ -53,6 +60,12 @@ export default function BalanceTrackingPage() {
   }, [firestore, user]);
 
   const { data: snapshots, isLoading } = useCollection<AssetSnapshot>(snapshotsRef);
+  
+  const sortedSnapshots = React.useMemo(() => {
+    if (!snapshots) return [];
+    return [...snapshots].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+  }, [snapshots]);
+
 
   const {
     control,
@@ -63,13 +76,21 @@ export default function BalanceTrackingPage() {
     resolver: zodResolver(snapshotSchema),
     defaultValues: {
       date: new Date(),
-      assets: [{ name: 'Checking', amount: 0 }],
-      debts: [{ name: 'Credit Card', amount: 0 }],
+      assets: [],
+      debts: [],
     },
   });
+  
+  const { fields: assetFields, append: appendAsset, remove: removeAsset, replace: replaceAssets } = useFieldArray({ control, name: 'assets' });
+  const { fields: debtFields, append: appendDebt, remove: removeDebt, replace: replaceDebts } = useFieldArray({ control, name: 'debts' });
+  
+  useEffect(() => {
+    if (planData) {
+        replaceAssets(planData.assets.map(asset => ({ name: asset.name, amount: 0 })));
+        replaceDebts(planData.debts.map(debt => ({ name: debt.name, amount: 0 })));
+    }
+  }, [planData, replaceAssets, replaceDebts]);
 
-  const { fields: assetFields, append: appendAsset, remove: removeAsset } = useFieldArray({ control, name: 'assets' });
-  const { fields: debtFields, append: appendDebt, remove: removeDebt } = useFieldArray({ control, name: 'debts' });
 
   const onSubmit = (data: SnapshotFormData) => {
     if (!snapshotsRef || !user) return;
@@ -92,11 +113,13 @@ export default function BalanceTrackingPage() {
             title: "Snapshot Saved",
             description: `Your net worth of ${formatCurrency(netWorth)} for ${format(data.date, 'PPP')} has been saved.`,
         });
-        reset({
-            date: new Date(),
-            assets: [{ name: 'Checking', amount: 0 }],
-            debts: [{ name: 'Credit Card', amount: 0 }],
-        });
+        if (planData) {
+             reset({
+                date: new Date(),
+                assets: planData.assets.map(asset => ({ name: asset.name, amount: 0 })),
+                debts: planData.debts.map(debt => ({ name: debt.name, amount: 0 })),
+            });
+        }
       })
       .catch(error => {
         errorEmitter.emit(
@@ -111,8 +134,6 @@ export default function BalanceTrackingPage() {
   };
 
   return (
-    <div className="flex flex-col min-h-screen bg-background">
-      <Header />
       <main className="p-4 md:p-6 lg:p-8 space-y-6 flex-grow">
         <Card>
           <CardHeader>
@@ -147,12 +168,14 @@ export default function BalanceTrackingPage() {
                     <Briefcase/> <h4 className="font-semibold">Assets</h4>
                   </div>
                   <Separator />
-                  {assetFields.map((field, index) => (
+                   {assetFields.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">Your assets from your Financial Plan will appear here.</p>
+                  ) : assetFields.map((field, index) => (
                     <div key={field.id} className="flex items-center gap-2">
                       <Controller
                         name={`assets.${index}.name`}
                         control={control}
-                        render={({ field }) => <Input {...field} placeholder="Asset Name" />}
+                        render={({ field }) => <Input {...field} placeholder="Asset Name" readOnly className="bg-muted" />}
                       />
                       <Controller
                         name={`assets.${index}.amount`}
@@ -164,10 +187,8 @@ export default function BalanceTrackingPage() {
                             </div>
                         )}
                       />
-                      <Button type="button" variant="ghost" size="icon" onClick={() => removeAsset(index)}><Trash2 className="h-4 w-4" /></Button>
                     </div>
                   ))}
-                  <Button type="button" variant="outline" size="sm" onClick={() => appendAsset({ name: '', amount: 0 })}><PlusCircle className="mr-2 h-4 w-4" />Add Asset</Button>
                   {errors.assets && <p className="text-xs text-destructive">{errors.assets.message || errors.assets.root?.message}</p>}
                 </div>
                 
@@ -176,12 +197,14 @@ export default function BalanceTrackingPage() {
                     <CreditCard/> <h4 className="font-semibold">Debts</h4>
                   </div>
                   <Separator />
-                  {debtFields.map((field, index) => (
+                   {debtFields.length === 0 ? (
+                     <p className="text-sm text-muted-foreground">Your debts from your Financial Plan will appear here.</p>
+                  ) : debtFields.map((field, index) => (
                     <div key={field.id} className="flex items-center gap-2">
                       <Controller
                         name={`debts.${index}.name`}
                         control={control}
-                        render={({ field }) => <Input {...field} placeholder="Debt Name" />}
+                        render={({ field }) => <Input {...field} placeholder="Debt Name" readOnly className="bg-muted"/>}
                       />
                       <Controller
                         name={`debts.${index}.amount`}
@@ -193,10 +216,8 @@ export default function BalanceTrackingPage() {
                             </div>
                         )}
                       />
-                      <Button type="button" variant="ghost" size="icon" onClick={() => removeDebt(index)}><Trash2 className="h-4 w-4" /></Button>
                     </div>
                   ))}
-                  <Button type="button" variant="outline" size="sm" onClick={() => appendDebt({ name: '', amount: 0 })}><PlusCircle className="mr-2 h-4 w-4" />Add Debt</Button>
                 </div>
               </div>
 
@@ -220,8 +241,8 @@ export default function BalanceTrackingPage() {
               <TableBody>
                 {isLoading ? (
                   <TableRow><TableCell colSpan={2} className="text-center">Loading...</TableCell></TableRow>
-                ) : snapshots && snapshots.length > 0 ? (
-                  snapshots.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).map((snapshot) => (
+                ) : sortedSnapshots && sortedSnapshots.length > 0 ? (
+                  sortedSnapshots.map((snapshot) => (
                     <TableRow key={snapshot.id}>
                       <TableCell>{format(new Date(snapshot.date), 'PPP')}</TableCell>
                       <TableCell className="text-right">{formatCurrency(snapshot.netWorth)}</TableCell>
@@ -235,6 +256,26 @@ export default function BalanceTrackingPage() {
           </CardContent>
         </Card>
       </main>
-    </div>
   );
 }
+
+
+export default function BalanceTrackingPage() {
+    const [isMounted, setIsMounted] = useState(false);
+    useEffect(() => {
+        setIsMounted(true);
+    }, []);
+
+    if (!isMounted) {
+        return null;
+    }
+    
+    return (
+     <div className="flex flex-col min-h-screen bg-background">
+        <Header />
+        <AssetsTrackerPage />
+    </div>
+    )
+}
+
+    
