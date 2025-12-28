@@ -5,9 +5,9 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { useForm, useFieldArray, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useUser, useFirestore, useCollection, useMemoFirebase, addDocumentNonBlocking } from '@/firebase';
-import { collection } from 'firebase/firestore';
-import type { AssetSnapshot } from '@/lib/types';
+import { useUser, useFirestore, useCollection, useMemoFirebase, addDocumentNonBlocking, useDoc } from '@/firebase';
+import { collection, doc } from 'firebase/firestore';
+import type { AssetSnapshot, FinancialPlan } from '@/lib/types';
 import Header from '@/components/dashboard/header';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -15,7 +15,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Calendar } from '@/components/ui/calendar';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Calendar as CalendarIcon, CircleDollarSign, PlusCircle, Trash2, Briefcase, CreditCard } from 'lucide-react';
+import { Calendar as CalendarIcon, CircleDollarSign, PlusCircle, Trash2, Briefcase } from 'lucide-react';
 import { format } from 'date-fns';
 import { formatCurrency } from '@/lib/fi-calculations';
 import { Separator } from '@/components/ui/separator';
@@ -27,15 +27,9 @@ const assetSchema = z.object({
   amount: z.coerce.number().min(0, 'Amount cannot be negative'),
 });
 
-const debtSchema = z.object({
-  name: z.string().min(1, 'Debt name is required'),
-  amount: z.coerce.number().min(0, 'Amount cannot be negative'),
-});
-
 const snapshotSchema = z.object({
   date: z.date({ required_error: 'Date is required' }),
   assets: z.array(assetSchema).min(1, 'At least one asset is required'),
-  debts: z.array(debtSchema),
 });
 
 type SnapshotFormData = z.infer<typeof snapshotSchema>;
@@ -49,6 +43,13 @@ export default function AssetsTrackerPage() {
   useEffect(() => {
     setIsMounted(true);
   }, []);
+
+  const planRef = useMemoFirebase(() => {
+    if (!user) return null;
+    return doc(firestore, `users/${user.uid}/financialPlans/main`);
+  }, [firestore, user]);
+
+  const { data: planData } = useDoc<FinancialPlan>(planRef);
 
   const snapshotsRef = useMemoFirebase(() => {
     if (!user) return null;
@@ -66,36 +67,43 @@ export default function AssetsTrackerPage() {
     resolver: zodResolver(snapshotSchema),
     defaultValues: {
       date: new Date(),
-      assets: [{ name: 'Checking', amount: 0 }],
-      debts: [{ name: 'Credit Card', amount: 0 }],
+      assets: [{ name: '', amount: 0 }],
     },
   });
 
   const { fields: assetFields, append: appendAsset, remove: removeAsset } = useFieldArray({ control, name: 'assets' });
-  const { fields: debtFields, append: appendDebt, remove: removeDebt } = useFieldArray({ control, name: 'debts' });
+
+  useEffect(() => {
+    if (planData) {
+      reset({
+        date: new Date(),
+        assets: planData.assets.map(asset => ({ name: asset.name, amount: 0 })),
+      });
+    }
+  }, [planData, reset]);
 
   const onSubmit = (data: SnapshotFormData) => {
     if (!snapshotsRef || !user) return;
 
-    const netWorth = data.assets.reduce((sum, a) => sum + a.amount, 0) - data.debts.reduce((sum, d) => sum + d.amount, 0);
+    const netWorth = data.assets.reduce((sum, a) => sum + a.amount, 0);
 
     const newSnapshot: Omit<AssetSnapshot, 'id'> = {
       userId: user.uid,
       date: data.date.toISOString(),
       assets: data.assets,
-      debts: data.debts,
+      debts: [], // Debts are no longer tracked in snapshots
       netWorth,
     };
 
     addDocumentNonBlocking(snapshotsRef, newSnapshot);
     toast({
         title: "Snapshot Saved",
-        description: `Your net worth of ${formatCurrency(netWorth)} for ${format(data.date, 'PPP')} has been saved.`,
+        description: `Your asset total of ${formatCurrency(netWorth)} for ${format(data.date, 'PPP')} has been saved.`,
     });
+    // Reset with asset names from the plan, but with amounts cleared
     reset({
       date: new Date(),
-      assets: [{ name: 'Checking', amount: 0 }],
-      debts: [{ name: 'Credit Card', amount: 0 }],
+      assets: planData ? planData.assets.map(a => ({ name: a.name, amount: 0 })) : [{ name: '', amount: 0 }],
     });
   };
 
@@ -142,7 +150,7 @@ export default function AssetsTrackerPage() {
                 {errors.date && <p className="text-xs text-destructive mt-1">{errors.date.message}</p>}
               </div>
 
-              <div className="grid md:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1">
                 <div className="space-y-4 rounded-lg border p-4">
                   <div className="flex items-center gap-2">
                     <Briefcase/> <h4 className="font-semibold">Assets</h4>
@@ -171,34 +179,6 @@ export default function AssetsTrackerPage() {
                   <Button type="button" variant="outline" size="sm" onClick={() => appendAsset({ name: '', amount: 0 })}><PlusCircle className="mr-2 h-4 w-4" />Add Asset</Button>
                   {errors.assets && <p className="text-xs text-destructive">{errors.assets.message || errors.assets.root?.message}</p>}
                 </div>
-                
-                <div className="space-y-4 rounded-lg border p-4">
-                   <div className="flex items-center gap-2">
-                    <CreditCard/> <h4 className="font-semibold">Debts</h4>
-                  </div>
-                  <Separator />
-                  {debtFields.map((field, index) => (
-                    <div key={field.id} className="flex items-center gap-2">
-                      <Controller
-                        name={`debts.${index}.name`}
-                        control={control}
-                        render={({ field }) => <Input {...field} placeholder="Debt Name" />}
-                      />
-                      <Controller
-                        name={`debts.${index}.amount`}
-                        control={control}
-                        render={({ field }) => (
-                             <div className="relative">
-                                <CircleDollarSign className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                                <Input {...field} type="number" step="0.01" placeholder="Amount" className="pl-8 w-36" />
-                            </div>
-                        )}
-                      />
-                      <Button type="button" variant="ghost" size="icon" onClick={() => removeDebt(index)}><Trash2 className="h-4 w-4" /></Button>
-                    </div>
-                  ))}
-                  <Button type="button" variant="outline" size="sm" onClick={() => appendDebt({ name: '', amount: 0 })}><PlusCircle className="mr-2 h-4 w-4" />Add Debt</Button>
-                </div>
               </div>
 
               <Button type="submit">Add Snapshot</Button>
@@ -215,7 +195,7 @@ export default function AssetsTrackerPage() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Date</TableHead>
-                  <TableHead className="text-right">Net Worth</TableHead>
+                  <TableHead className="text-right">Total Assets</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
