@@ -67,20 +67,18 @@ export default function AssetsTrackerPage() {
     resolver: zodResolver(snapshotSchema),
     defaultValues: {
       date: new Date(),
-      assets: [{ name: '', amount: 0 }],
+      assets: [],
     },
   });
 
-  const { fields: assetFields, append: appendAsset, remove: removeAsset } = useFieldArray({ control, name: 'assets' });
+  const { fields: assetFields, append: appendAsset, remove: removeAsset, replace } = useFieldArray({ control, name: 'assets' });
 
   useEffect(() => {
-    if (planData) {
-      reset({
-        date: new Date(),
-        assets: planData.assets.map(asset => ({ name: asset.name, amount: 0 })),
-      });
+    if (planData?.assets) {
+      const planAssets = planData.assets.map(asset => ({ name: asset.name, amount: 0 }));
+      replace(planAssets);
     }
-  }, [planData, reset]);
+  }, [planData, replace]);
 
   const onSubmit = (data: SnapshotFormData) => {
     if (!snapshotsRef || !user) return;
@@ -101,10 +99,12 @@ export default function AssetsTrackerPage() {
         description: `Your asset total of ${formatCurrency(netWorth)} for ${format(data.date, 'PPP')} has been saved.`,
     });
     // Reset with asset names from the plan, but with amounts cleared
-    reset({
-      date: new Date(),
-      assets: planData ? planData.assets.map(a => ({ name: a.name, amount: 0 })) : [{ name: '', amount: 0 }],
-    });
+    if (planData?.assets) {
+       reset({
+        date: new Date(),
+        assets: planData.assets.map(a => ({ name: a.name, amount: 0 })),
+      });
+    }
   };
 
   if (!isMounted) {
@@ -161,7 +161,7 @@ export default function AssetsTrackerPage() {
                       <Controller
                         name={`assets.${index}.name`}
                         control={control}
-                        render={({ field }) => <Input {...field} placeholder="Asset Name" />}
+                        render={({ field }) => <Input {...field} placeholder="Asset Name" readOnly className="bg-muted"/>}
                       />
                       <Controller
                         name={`assets.${index}.amount`}
@@ -173,10 +173,11 @@ export default function AssetsTrackerPage() {
                             </div>
                         )}
                       />
-                      <Button type="button" variant="ghost" size="icon" onClick={() => removeAsset(index)}><Trash2 className="h-4 w-4" /></Button>
                     </div>
                   ))}
-                  <Button type="button" variant="outline" size="sm" onClick={() => appendAsset({ name: '', amount: 0 })}><PlusCircle className="mr-2 h-4 w-4" />Add Asset</Button>
+                  {assetFields.length === 0 && (
+                    <p className="text-sm text-muted-foreground text-center py-4">Your assets from your Financial Plan will appear here.</p>
+                  )}
                   {errors.assets && <p className="text-xs text-destructive">{errors.assets.message || errors.assets.root?.message}</p>}
                 </div>
               </div>
