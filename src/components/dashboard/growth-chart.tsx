@@ -31,8 +31,12 @@ type GrowthChartProps = {
 
 const chartConfig = {
   netWorth: {
-    label: "Net Worth",
+    label: "Actual Net Worth",
     color: "hsl(var(--chart-1))",
+  },
+  projection: {
+    label: "Projection",
+    color: "hsl(var(--chart-2))",
   },
   fiNumber: {
     label: "FI Target",
@@ -171,12 +175,21 @@ export default function GrowthChart({ data }: GrowthChartProps) {
                     <div className="rounded-lg border bg-background p-2.5 shadow-sm text-sm">
                       <p className="font-medium mb-1.5">{`Age: ${dataPoint.age} (${dataPoint.label})`}</p>
                       <div className="space-y-1">
+                        { dataPoint.netWorth !== null && typeof dataPoint.netWorth !== 'undefined' &&
                         <div className="flex items-center justify-between">
                           <div className="flex items-center">
                             <div className="w-2.5 h-2.5 rounded-full mr-2" style={{backgroundColor: chartConfig.netWorth.color}}/>
                             <span>{chartConfig.netWorth.label}:</span>
                           </div>
                           <span className="font-bold ml-4">{formatCurrency(dataPoint.netWorth)}</span>
+                        </div>
+                        }
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center">
+                            <div className="w-2.5 h-2.5 rounded-full mr-2" style={{backgroundColor: chartConfig.projection.color}}/>
+                            <span>{chartConfig.projection.label}:</span>
+                          </div>
+                          <span className="font-bold ml-4">{formatCurrency(dataPoint.projection)}</span>
                         </div>
                         <div className="flex items-center justify-between">
                           <div className="flex items-center">
@@ -193,19 +206,28 @@ export default function GrowthChart({ data }: GrowthChartProps) {
               }}
             />
             <Legend verticalAlign="top" content={<ChartLegendContent />} />
-            <defs>
-                <linearGradient id="colorNetWorth" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="hsl(var(--chart-1))" stopOpacity={0.4}/>
-                  <stop offset="95%" stopColor="hsl(var(--chart-1))" stopOpacity={0}/>
+             <defs>
+                <linearGradient id="colorProjection" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="hsl(var(--chart-2))" stopOpacity={0.4}/>
+                  <stop offset="95%" stopColor="hsl(var(--chart-2))" stopOpacity={0}/>
                 </linearGradient>
               </defs>
-            <Area
+            <Line
               type="monotone"
               dataKey="netWorth"
               stroke="hsl(var(--chart-1))"
+              strokeWidth={3}
+              dot={false}
+              name={chartConfig.netWorth.label}
+              connectNulls
+            />
+            <Area
+              type="monotone"
+              dataKey="projection"
+              stroke="hsl(var(--chart-2))"
               strokeWidth={2}
-              fill="url(#colorNetWorth)"
-              name="Net Worth"
+              fill="url(#colorProjection)"
+              name={chartConfig.projection.label}
               dot={false}
             />
             <Line
@@ -239,3 +261,5 @@ export default function GrowthChart({ data }: GrowthChartProps) {
     </div>
   )
 }
+
+    

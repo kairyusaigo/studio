@@ -1,3 +1,4 @@
+
 export type Asset = {
   name: string;
   amount: number;
@@ -24,8 +25,9 @@ export type ChartDataPoint = {
   label: string;
   year: number;
   age: number;
-  netWorth: number;
-  fiNumber: number;
+  projection: number | null;
+  netWorth: number | null;
+  fiNumber: number | null;
   isFi: boolean;
 };
 
@@ -39,11 +41,13 @@ export type FIMetrics = {
   fiDateLabel: string | null;
 };
 
-export type Transaction = {
+export type AssetSnapshot = {
     id: string;
     userId: string;
     date: string;
-    description: string;
-    category: string;
-    amount: number;
+    assets: Asset[];
+    debts: Debt[];
+    netWorth: number;
 };
+
+    

@@ -1,0 +1,167 @@
+
+{
+  "entities": {
+    "UserProfile": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "UserProfile",
+      "type": "object",
+      "description": "Represents a user's profile with personal and demographic information.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the UserProfile entity."
+        },
+        "email": {
+          "type": "string",
+          "description": "User's email address.",
+          "format": "email"
+        }
+      },
+      "required": [
+        "id",
+        "email"
+      ]
+    },
+    "FinancialPlan": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "FinancialPlan",
+      "type": "object",
+      "description": "Represents a user's financial plan with income, expenses, assets, and goals.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the FinancialPlan entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to UserProfile."
+        },
+        "assets": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "name": {"type": "string"},
+                    "amount": {"type": "number"}
+                },
+                "required": ["name", "amount"]
+            }
+        },
+        "debts": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "name": {"type": "string"},
+                    "amount": {"type": "number"}
+                },
+                "required": ["name", "amount"]
+            }
+        },
+        "monthlyTakeHomeIncome": {
+            "type": "number"
+        },
+        "monthlyExpenses": {
+            "type": "number"
+        },
+        "currentAge": {
+            "type": "number"
+        },
+        "investmentGrowthRate": {
+            "type": "number"
+        },
+        "inflationRate": {
+            "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "assets",
+        "debts",
+        "monthlyTakeHomeIncome",
+        "monthlyExpenses",
+        "currentAge",
+        "investmentGrowthRate",
+        "inflationRate"
+      ]
+    },
+    "AssetSnapshot": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "AssetSnapshot",
+      "type": "object",
+      "description": "A snapshot of a user's assets and debts on a specific date.",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "date": { "type": "string", "format": "date-time" },
+        "netWorth": { "type": "number" },
+        "assets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": { "type": "string" },
+              "amount": { "type": "number" }
+            },
+            "required": ["name", "amount"]
+          }
+        },
+        "debts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": { "type": "string" },
+              "amount": { "type": "number" }
+            },
+            "required": ["name", "amount"]
+          }
+        }
+      },
+      "required": ["id", "userId", "date", "assets", "debts", "netWorth"]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "google.com"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "UserProfile",
+          "schema": {
+            "$ref": "#/backend/entities/UserProfile"
+          },
+          "description": "Stores user profile data. Accessible only by the user."
+        }
+      },
+      {
+        "path": "/users/{userId}/financialPlans/{financialPlanId}",
+        "definition": {
+          "entityName": "FinancialPlan",
+          "schema": {
+            "$ref": "#/backend/entities/FinancialPlan"
+          },
+          "description": "Stores user's financial plans. Accessible only by the user."
+        }
+      },
+      {
+        "path": "/users/{userId}/assetSnapshots/{snapshotId}",
+        "definition": {
+          "entityName": "AssetSnapshot",
+          "schema": {
+            "$ref": "#/backend/entities/AssetSnapshot"
+          },
+          "description": "Stores user's historical asset snapshots. Accessible only by the user."
+        }
+      }
+    ]
+  }
+}
+
+    

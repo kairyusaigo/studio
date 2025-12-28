@@ -2,11 +2,11 @@
 "use client"
 
 import React, { useState, useMemo, useEffect } from "react"
-import type { FinancialPlan, FIMetrics } from "@/lib/types"
+import type { FinancialPlan, FIMetrics, AssetSnapshot } from "@/lib/types"
 import { INITIAL_FINANCIAL_PLAN } from "@/lib/constants"
 import { calculateFiData } from "@/lib/fi-calculations"
-import { useDoc, useUser, useFirestore, useMemoFirebase, setDocumentNonBlocking } from "@/firebase"
-import { doc } from "firebase/firestore"
+import { useDoc, useUser, useFirestore, useMemoFirebase, setDocumentNonBlocking, useCollection } from "@/firebase"
+import { doc, collection } from "firebase/firestore"
 import { debounce } from 'lodash';
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -37,6 +37,13 @@ export default function Dashboard() {
 
   const { data: planData, isLoading: isPlanLoading } = useDoc<FinancialPlan>(planRef);
 
+  const snapshotsRef = useMemoFirebase(() => {
+    if (!user) return null;
+    return collection(firestore, `users/${user.uid}/assetSnapshots`);
+  }, [firestore, user]);
+
+  const { data: assetSnapshots, isLoading: areSnapshotsLoading } = useCollection<AssetSnapshot>(snapshotsRef);
+
   useEffect(() => {
     if (user && planData) {
       setPlan(planData);
@@ -57,11 +64,11 @@ export default function Dashboard() {
     }
   };
 
-  const { chartData, metrics } = useMemo(() => calculateFiData(plan), [plan])
+  const { chartData, metrics } = useMemo(() => calculateFiData(plan, assetSnapshots), [plan, assetSnapshots]);
 
   const fiMetrics: FIMetrics = metrics
 
-  if (isUserLoading || isPlanLoading) {
+  if (isUserLoading || isPlanLoading || areSnapshotsLoading) {
      return (
        <div className="flex flex-col h-screen bg-background">
         <Header />
@@ -133,3 +140,5 @@ export default function Dashboard() {
     </>
   )
 }
+
+    

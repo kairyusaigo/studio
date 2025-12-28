@@ -1,76 +1,95 @@
+
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import { useForm, Controller } from 'react-hook-form';
+import { useForm, useFieldArray, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useUser, useFirestore, useCollection, useMemoFirebase, addDocumentNonBlocking } from '@/firebase';
-import { collection } from 'firebase/firestore';
-import type { Transaction } from '@/lib/types';
+import { collection, serverTimestamp } from 'firebase/firestore';
+import type { AssetSnapshot } from '@/lib/types';
 import Header from '@/components/dashboard/header';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Calendar as CalendarIcon, CircleDollarSign, PlusCircle } from 'lucide-react';
+import { Calendar as CalendarIcon, CircleDollarSign, PlusCircle, Trash2, Briefcase, CreditCard } from 'lucide-react';
 import { format } from 'date-fns';
 import { formatCurrency } from '@/lib/fi-calculations';
+import { Separator } from '@/components/ui/separator';
 
-const transactionSchema = z.object({
-  description: z.string().min(1, 'Description is required'),
-  amount: z.coerce.number().min(0.01, 'Amount must be positive'),
-  category: z.string().min(1, 'Category is required'),
-  date: z.date({ required_error: 'Date is required' }),
+const assetSchema = z.object({
+  name: z.string().min(1, 'Asset name is required'),
+  amount: z.coerce.number().min(0, 'Amount cannot be negative'),
 });
 
-type TransactionFormData = z.infer<typeof transactionSchema>;
+const debtSchema = z.object({
+  name: z.string().min(1, 'Debt name is required'),
+  amount: z.coerce.number().min(0, 'Amount cannot be negative'),
+});
 
-const categories = ['Housing', 'Food', 'Transportation', 'Entertainment', 'Utilities', 'Shopping', 'Income', 'Other'];
+const snapshotSchema = z.object({
+  date: z.date({ required_error: 'Date is required' }),
+  assets: z.array(assetSchema).min(1, 'At least one asset is required'),
+  debts: z.array(debtSchema),
+});
 
-export default function BalanceTrackingPage() {
+type SnapshotFormData = z.infer<typeof snapshotSchema>;
+
+export default function AssetsTrackerPage() {
   const { user } = useUser();
   const firestore = useFirestore();
 
-  const transactionsRef = useMemoFirebase(() => {
+  const snapshotsRef = useMemoFirebase(() => {
     if (!user) return null;
-    return collection(firestore, `users/${user.uid}/transactions`);
+    return collection(firestore, `users/${user.uid}/assetSnapshots`);
   }, [firestore, user]);
 
-  const { data: transactions, isLoading } = useCollection<Transaction>(transactionsRef);
+  const { data: snapshots, isLoading } = useCollection<AssetSnapshot>(snapshotsRef);
 
   const {
-    register,
-    handleSubmit,
     control,
+    handleSubmit,
     reset,
     formState: { errors },
-  } = useForm<TransactionFormData>({
-    resolver: zodResolver(transactionSchema),
+  } = useForm<SnapshotFormData>({
+    resolver: zodResolver(snapshotSchema),
     defaultValues: {
-        description: '',
-        amount: 0,
-        category: '',
-        date: new Date(),
-    }
+      date: new Date(),
+      assets: [{ name: 'Checking', amount: 0 }],
+      debts: [{ name: 'Credit Card', amount: 0 }],
+    },
   });
 
-  const onSubmit = (data: TransactionFormData) => {
-    if (!transactionsRef || !user) return;
+  const { fields: assetFields, append: appendAsset, remove: removeAsset } = useFieldArray({ control, name: 'assets' });
+  const { fields: debtFields, append: appendDebt, remove: removeDebt } = useFieldArray({ control, name: 'debts' });
 
-    const newTransaction: Omit<Transaction, 'id'> = {
+  const onSubmit = (data: SnapshotFormData) => {
+    if (!snapshotsRef || !user) return;
+
+    const netWorth = data.assets.reduce((sum, a) => sum + a.amount, 0) - data.debts.reduce((sum, d) => sum + d.amount, 0);
+
+    const newSnapshot: Omit<AssetSnapshot, 'id'> = {
       userId: user.uid,
       date: data.date.toISOString(),
-      description: data.description,
-      category: data.category,
-      amount: data.amount,
+      assets: data.assets,
+      debts: data.debts,
+      netWorth,
     };
 
-    addDocumentNonBlocking(transactionsRef, newTransaction);
+    addDocumentNonBlocking(snapshotsRef, newSnapshot);
     reset();
   };
+
+  const totalNetWorth = useMemo(() => {
+    if (!snapshots || snapshots.length === 0) return 0;
+    // Find the latest snapshot
+    const latest = snapshots.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0];
+    return latest.netWorth;
+  }, [snapshots]);
+
 
   return (
     <div className="flex flex-col h-screen bg-background">
@@ -78,97 +97,119 @@ export default function BalanceTrackingPage() {
       <main className="p-4 md:p-6 lg:p-8 space-y-6">
         <Card>
           <CardHeader>
-            <CardTitle>Add New Transaction</CardTitle>
+            <CardTitle>Add New Asset Snapshot</CardTitle>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleSubmit(onSubmit)} className="grid md:grid-cols-5 gap-4 items-start">
-              <div className="md:col-span-2 space-y-2">
-                <Input placeholder="Description" {...register('description')} />
-                {errors.description && <p className="text-xs text-destructive">{errors.description.message}</p>}
-              </div>
-              <div className="space-y-2">
-                 <div className="relative">
-                    <CircleDollarSign className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <Input type="number" step="0.01" placeholder="Amount" className="pl-8" {...register('amount')} />
-                 </div>
-                {errors.amount && <p className="text-xs text-destructive">{errors.amount.message}</p>}
-              </div>
-              <div className="space-y-2">
+            <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+              <div>
                 <Controller
                   control={control}
-                  name="category"
+                  name="date"
                   render={({ field }) => (
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Category" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {categories.map((cat) => (
-                          <SelectItem key={cat} value={cat}>
-                            {cat}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button variant="outline" className="w-[280px] justify-start text-left font-normal">
+                          <CalendarIcon className="mr-2 h-4 w-4" />
+                          {field.value ? format(field.value, 'PPP') : <span>Pick a date</span>}
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0">
+                        <Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus />
+                      </PopoverContent>
+                    </Popover>
                   )}
                 />
-                {errors.category && <p className="text-xs text-destructive">{errors.category.message}</p>}
-              </div>
-              <div className="flex gap-2">
-                <Controller
-                    control={control}
-                    name="date"
-                    render={({ field }) => (
-                        <Popover>
-                        <PopoverTrigger asChild>
-                            <Button variant="outline" className="w-full justify-start text-left font-normal">
-                                <CalendarIcon className="mr-2 h-4 w-4" />
-                                {field.value ? format(field.value, 'PPP') : <span>Pick a date</span>}
-                            </Button>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-auto p-0">
-                            <Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus />
-                        </PopoverContent>
-                        </Popover>
-                    )}
-                />
-                <Button type="submit" size="icon">
-                  <PlusCircle />
-                </Button>
+                {errors.date && <p className="text-xs text-destructive mt-1">{errors.date.message}</p>}
               </div>
 
+              <div className="grid md:grid-cols-2 gap-6">
+                <div className="space-y-4 rounded-lg border p-4">
+                  <div className="flex items-center gap-2">
+                    <Briefcase/> <h4 className="font-semibold">Assets</h4>
+                  </div>
+                  <Separator />
+                  {assetFields.map((field, index) => (
+                    <div key={field.id} className="flex items-center gap-2">
+                      <Controller
+                        name={`assets.${index}.name`}
+                        control={control}
+                        render={({ field }) => <Input {...field} placeholder="Asset Name" />}
+                      />
+                      <Controller
+                        name={`assets.${index}.amount`}
+                        control={control}
+                        render={({ field }) => (
+                            <div className="relative">
+                                <CircleDollarSign className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                <Input {...field} type="number" step="0.01" placeholder="Amount" className="pl-8 w-36" />
+                            </div>
+                        )}
+                      />
+                      <Button type="button" variant="ghost" size="icon" onClick={() => removeAsset(index)}><Trash2 className="h-4 w-4" /></Button>
+                    </div>
+                  ))}
+                  <Button type="button" variant="outline" size="sm" onClick={() => appendAsset({ name: '', amount: 0 })}><PlusCircle className="mr-2 h-4 w-4" />Add Asset</Button>
+                  {errors.assets && <p className="text-xs text-destructive">{errors.assets.message || errors.assets.root?.message}</p>}
+                </div>
+                
+                <div className="space-y-4 rounded-lg border p-4">
+                   <div className="flex items-center gap-2">
+                    <CreditCard/> <h4 className="font-semibold">Debts</h4>
+                  </div>
+                  <Separator />
+                  {debtFields.map((field, index) => (
+                    <div key={field.id} className="flex items-center gap-2">
+                      <Controller
+                        name={`debts.${index}.name`}
+                        control={control}
+                        render={({ field }) => <Input {...field} placeholder="Debt Name" />}
+                      />
+                      <Controller
+                        name={`debts.${index}.amount`}
+                        control={control}
+                        render={({ field }) => (
+                             <div className="relative">
+                                <CircleDollarSign className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                <Input {...field} type="number" step="0.01" placeholder="Amount" className="pl-8 w-36" />
+                            </div>
+                        )}
+                      />
+                      <Button type="button" variant="ghost" size="icon" onClick={() => removeDebt(index)}><Trash2 className="h-4 w-4" /></Button>
+                    </div>
+                  ))}
+                  <Button type="button" variant="outline" size="sm" onClick={() => appendDebt({ name: '', amount: 0 })}><PlusCircle className="mr-2 h-4 w-4" />Add Debt</Button>
+                </div>
+              </div>
+
+              <Button type="submit">Add Snapshot</Button>
             </form>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle>Recent Transactions</CardTitle>
+            <CardTitle>Asset Snapshot History</CardTitle>
           </CardHeader>
           <CardContent>
             <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>Date</TableHead>
-                  <TableHead>Description</TableHead>
-                  <TableHead>Category</TableHead>
-                  <TableHead className="text-right">Amount</TableHead>
+                  <TableHead className="text-right">Net Worth</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {isLoading ? (
-                  <TableRow><TableCell colSpan={4} className="text-center">Loading...</TableCell></TableRow>
-                ) : transactions && transactions.length > 0 ? (
-                  transactions.sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime()).map((tx) => (
-                    <TableRow key={tx.id}>
-                      <TableCell>{format(new Date(tx.date), 'PPP')}</TableCell>
-                      <TableCell>{tx.description}</TableCell>
-                      <TableCell>{tx.category}</TableCell>
-                      <TableCell className="text-right">{formatCurrency(tx.amount)}</TableCell>
+                  <TableRow><TableCell colSpan={2} className="text-center">Loading...</TableCell></TableRow>
+                ) : snapshots && snapshots.length > 0 ? (
+                  snapshots.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).map((snapshot) => (
+                    <TableRow key={snapshot.id}>
+                      <TableCell>{format(new Date(snapshot.date), 'PPP')}</TableCell>
+                      <TableCell className="text-right">{formatCurrency(snapshot.netWorth)}</TableCell>
                     </TableRow>
                   ))
                 ) : (
-                  <TableRow><TableCell colSpan={4} className="text-center">No transactions yet.</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={2} className="text-center">No snapshots yet.</TableCell></TableRow>
                 )}
               </TableBody>
             </Table>
@@ -178,3 +219,5 @@ export default function BalanceTrackingPage() {
     </div>
   );
 }
+
+    

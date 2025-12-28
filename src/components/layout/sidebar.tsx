@@ -1,3 +1,4 @@
+
 'use client';
 
 import Link from 'next/link';
@@ -13,7 +14,7 @@ import {
 
 const navItems = [
   { href: '/', label: 'Dashboard', icon: LayoutDashboard },
-  { href: '/balance-tracking', label: 'Balance Tracking', icon: Wallet },
+  { href: '/assets-tracker', label: 'Assets Tracker', icon: Wallet },
   { href: '/faq', label: 'FAQ', icon: HelpCircle },
   { href: '/blog', label: 'Blog', icon: Rss },
 ];
@@ -55,3 +56,5 @@ export default function Sidebar() {
     </aside>
   );
 }
+
+    

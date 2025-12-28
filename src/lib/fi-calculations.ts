@@ -1,5 +1,6 @@
 
-import type { FinancialPlan, ChartDataPoint, FIMetrics } from './types';
+import type { FinancialPlan, ChartDataPoint, FIMetrics, AssetSnapshot } from './types';
+import { sortedUniqBy } from 'lodash';
 
 const FI_MULTIPLE = 25; // Standard 4% rule (1 / 0.04)
 const MAX_YEARS_TO_PROJECT = 50;
@@ -21,12 +22,13 @@ export function formatNumber(num: number, fractionDigits = 0): string {
     }).format(num);
   }
 
-export function calculateFiData(plan: FinancialPlan): { chartData: ChartDataPoint[]; metrics: FIMetrics } {
-  const chartData: ChartDataPoint[] = [];
+export function calculateFiData(plan: FinancialPlan, snapshots: AssetSnapshot[] | null): { chartData: ChartDataPoint[]; metrics: FIMetrics } {
+  
+  const projectionData: ChartDataPoint[] = [];
 
   const currentAssets = plan.assets.reduce((sum, asset) => sum + asset.amount, 0);
   const currentDebts = plan.debts.reduce((sum, debt) => sum + debt.amount, 0);
-  let currentNetWorth = currentAssets - currentDebts;
+  let projectionNetWorth = currentAssets - currentDebts;
   
   let annualExpenses = plan.monthlyExpenses * 12;
 
@@ -45,14 +47,15 @@ export function calculateFiData(plan: FinancialPlan): { chartData: ChartDataPoin
   let monthsAfterFi = 0;
   const totalMonthsToProject = MAX_YEARS_TO_PROJECT * 12;
 
-  // Add initial state
-  chartData.push({
+  // Add initial state for projection
+  projectionData.push({
     label: new Date(currentYear, currentMonth).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
     year: currentYear,
     age: plan.currentAge,
-    netWorth: currentNetWorth,
+    projection: projectionNetWorth,
+    netWorth: null, // Actual net worth will be merged later
     fiNumber: annualExpenses * FI_MULTIPLE,
-    isFi: currentNetWorth >= (annualExpenses * FI_MULTIPLE),
+    isFi: projectionNetWorth >= (annualExpenses * FI_MULTIPLE),
   });
 
   for (let monthIndex = 1; monthIndex <= totalMonthsToProject; monthIndex++) {
@@ -61,21 +64,22 @@ export function calculateFiData(plan: FinancialPlan): { chartData: ChartDataPoin
     const age = plan.currentAge + Math.floor(monthIndex / 12);
     
     // Compounding net worth monthly
-    currentNetWorth = currentNetWorth * (1 + monthlyGrowthRate) + monthlyContribution;
+    projectionNetWorth = projectionNetWorth * (1 + monthlyGrowthRate) + monthlyContribution;
     
     // Compounding expenses annually for FI number calculation
     const yearsElapsed = monthIndex / 12;
     const inflationAdjustedAnnualExpenses = (plan.monthlyExpenses * 12) * Math.pow(1 + annualInflationRate, yearsElapsed);
     const currentFiNumber = inflationAdjustedAnnualExpenses * FI_MULTIPLE;
 
-    const isFi = currentNetWorth >= currentFiNumber;
+    const isFi = projectionNetWorth >= currentFiNumber;
     const dateLabel = newDate.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
 
-    chartData.push({
+    projectionData.push({
       label: dateLabel,
       year,
       age,
-      netWorth: currentNetWorth,
+      projection: projectionNetWorth,
+      netWorth: null,
       fiNumber: currentFiNumber,
       isFi,
     });
@@ -93,21 +97,52 @@ export function calculateFiData(plan: FinancialPlan): { chartData: ChartDataPoin
       }
     }
   }
+
+  // Combine snapshot data with projection data
+  const snapshotDataPoints = (snapshots || []).map(s => ({
+    label: new Date(s.date).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
+    year: new Date(s.date).getFullYear(),
+    age: 0, // We don't have age for historical snapshots, maybe calculate?
+    netWorth: s.netWorth,
+    projection: null,
+    fiNumber: null,
+    isFi: false
+  }));
+
+  const combinedData = [...projectionData, ...snapshotDataPoints];
+  const mergedData = sortedUniqBy(combinedData.sort((a,b) => new Date(a.label).getTime() - new Date(b.label).getTime()), d => d.label)
+  
+  const chartData = mergedData.map(d => {
+     const correspondingProjection = projectionData.find(p => p.label === d.label);
+     const correspondingSnapshot = snapshotDataPoints.find(s => s.label === d.label);
+
+     return {
+        ...d,
+        projection: correspondingProjection?.projection ?? null,
+        fiNumber: correspondingProjection?.fiNumber ?? null,
+        netWorth: correspondingSnapshot?.netWorth ?? null,
+        age: correspondingProjection?.age ?? d.age,
+        isFi: correspondingProjection?.isFi ?? false,
+     }
+  }).filter(d => d.projection !== null); // Only show points where we have a projection
+
   
   const initialNetWorth = currentAssets - currentDebts;
+  const latestSnapshotNetWorth = snapshots?.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0]?.netWorth ?? initialNetWorth;
+
   const initialFiNumber = (plan.monthlyExpenses * 12) * FI_MULTIPLE;
   const fiDataPoint = chartData.find(d => d.isFi);
   const retirementAge = fiDataPoint?.age;
-  const finalFiNumber = fiDataPoint?.fiNumber ?? chartData[chartData.length - 1].fiNumber;
+  const finalFiNumber = fiDataPoint?.fiNumber ?? chartData[chartData.length - 1]?.fiNumber;
 
-  const fiProgress = Math.min((initialNetWorth / initialFiNumber) * 100, 100);
+  const fiProgress = Math.min((latestSnapshotNetWorth / initialFiNumber) * 100, 100);
 
   const metrics: FIMetrics = {
     fiYear,
     yearsToFi,
     fiProgress,
     retirementAge,
-    currentNetWorth: formatCurrency(initialNetWorth, 0),
+    currentNetWorth: formatCurrency(latestSnapshotNetWorth, 0),
     fiNumber: formatCurrency(finalFiNumber, 0),
     fiDateLabel: fiDateLabel,
   };
