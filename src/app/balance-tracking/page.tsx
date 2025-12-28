@@ -5,8 +5,8 @@ import React from 'react';
 import { useForm, useFieldArray, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useUser, useFirestore, useCollection, useMemoFirebase, addDocumentNonBlocking } from '@/firebase';
-import { collection } from 'firebase/firestore';
+import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, addDoc } from 'firebase/firestore';
 import type { AssetSnapshot } from '@/lib/types';
 import Header from '@/components/dashboard/header';
 import { Button } from '@/components/ui/button';
@@ -20,6 +20,9 @@ import { format } from 'date-fns';
 import { formatCurrency } from '@/lib/fi-calculations';
 import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
+
 
 const assetSchema = z.object({
   name: z.string().min(1, 'Asset name is required'),
@@ -82,17 +85,29 @@ export default function BalanceTrackingPage() {
       debts: data.debts,
       netWorth,
     };
-
-    addDocumentNonBlocking(snapshotsRef, newSnapshot);
-    toast({
-        title: "Snapshot Saved",
-        description: `Your net worth of ${formatCurrency(netWorth)} for ${format(data.date, 'PPP')} has been saved.`,
-    });
-    reset({
-        date: new Date(),
-        assets: [{ name: 'Checking', amount: 0 }],
-        debts: [{ name: 'Credit Card', amount: 0 }],
-    });
+    
+    addDoc(snapshotsRef, newSnapshot)
+      .then(() => {
+        toast({
+            title: "Snapshot Saved",
+            description: `Your net worth of ${formatCurrency(netWorth)} for ${format(data.date, 'PPP')} has been saved.`,
+        });
+        reset({
+            date: new Date(),
+            assets: [{ name: 'Checking', amount: 0 }],
+            debts: [{ name: 'Credit Card', amount: 0 }],
+        });
+      })
+      .catch(error => {
+        errorEmitter.emit(
+          'permission-error',
+          new FirestorePermissionError({
+            path: snapshotsRef.path,
+            operation: 'create',
+            requestResourceData: newSnapshot,
+          })
+        );
+      });
   };
 
   return (
@@ -221,7 +236,5 @@ export default function BalanceTrackingPage() {
         </Card>
       </main>
     </div>
-  );
-}
-
+  
     
