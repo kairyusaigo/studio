@@ -71,7 +71,7 @@ export default function AssetsTrackerPage() {
     },
   });
 
-  const { fields: assetFields, append: appendAsset, remove: removeAsset, replace } = useFieldArray({ control, name: 'assets' });
+  const { fields: assetFields, replace } = useFieldArray({ control, name: 'assets' });
 
   useEffect(() => {
     if (planData?.assets) {
