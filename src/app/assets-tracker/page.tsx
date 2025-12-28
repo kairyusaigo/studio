@@ -1,7 +1,7 @@
 
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useForm, useFieldArray, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -20,6 +20,7 @@ import { format } from 'date-fns';
 import { formatCurrency } from '@/lib/fi-calculations';
 import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const assetSchema = z.object({
   name: z.string().min(1, 'Asset name is required'),
@@ -43,6 +44,11 @@ export default function AssetsTrackerPage() {
   const { user } = useUser();
   const firestore = useFirestore();
   const { toast } = useToast();
+  const [isMounted, setIsMounted] = useState(false);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
 
   const snapshotsRef = useMemoFirebase(() => {
     if (!user) return null;
@@ -93,13 +99,17 @@ export default function AssetsTrackerPage() {
     });
   };
 
-  const totalNetWorth = useMemo(() => {
-    if (!snapshots || snapshots.length === 0) return 0;
-    // Find the latest snapshot
-    const latest = snapshots.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0];
-    return latest.netWorth;
-  }, [snapshots]);
-
+  if (!isMounted) {
+    return (
+      <div className="flex flex-col min-h-screen bg-background">
+        <Header />
+        <main className="p-4 md:p-6 lg:p-8 space-y-6 flex-grow">
+          <Skeleton className="h-[400px] w-full" />
+          <Skeleton className="h-[200px] w-full" />
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col min-h-screen bg-background">
