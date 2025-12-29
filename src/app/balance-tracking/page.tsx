@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useUser, useFirestore, useCollection, useMemoFirebase, useDoc } from '@/firebase';
 import { collection, query, orderBy, doc, addDoc } from 'firebase/firestore';
 import type { AssetSnapshot, FinancialPlan, Asset } from '@/lib/types';
 import Header from '@/components/dashboard/header';
@@ -278,3 +278,5 @@ function BalanceTrackingPage() {
 }
 
 export default BalanceTrackingPage;
+
+    
