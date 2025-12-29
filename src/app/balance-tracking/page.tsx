@@ -7,7 +7,7 @@ import type { AssetSnapshot, FinancialPlan, Asset } from '@/lib/types';
 import Header from '@/components/dashboard/header';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
-import { format } from 'date-fns';
+import { format, parse } from 'date-fns';
 import { formatCurrency } from '@/lib/fi-calculations';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
@@ -34,6 +34,9 @@ function BalanceTrackingPage() {
   const [date, setDate] = useState<Date>(new Date());
   const [assetAmounts, setAssetAmounts] = useState<Record<string, number>>({});
   const [isSaving, setIsSaving] = useState(false);
+  const [isPopoverOpen, setIsPopoverOpen] = useState(false);
+  const [inputValue, setInputValue] = useState<string>('');
+
 
   const planRef = useMemoFirebase(() => {
     if (!user) return null;
@@ -52,9 +55,43 @@ function BalanceTrackingPage() {
     }
   }, [planData]);
 
+  useEffect(() => {
+    setInputValue(date ? format(date, 'PPP') : '');
+  }, [date]);
+
   const handleAmountChange = (name: string, value: string) => {
     setAssetAmounts(prev => ({ ...prev, [name]: Number(value) || 0 }));
   };
+
+  const handleDateSelect = (selectedDate: Date | undefined) => {
+    if (selectedDate) {
+      setDate(selectedDate);
+    }
+    setIsPopoverOpen(false);
+  }
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setInputValue(e.target.value);
+  };
+
+  const handleInputBlur = () => {
+    const parsedDate = parse(inputValue, 'PPP', new Date());
+    if (!isNaN(parsedDate.getTime())) {
+      setDate(parsedDate);
+    } else {
+      // Revert to last valid date if input is invalid
+      setInputValue(date ? format(date, 'PPP') : '');
+    }
+  };
+  
+  const handlePopoverOpenChange = (open: boolean) => {
+    if (!open) {
+      // When popover closes, validate the input
+      handleInputBlur();
+    }
+    setIsPopoverOpen(open);
+  }
+
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -158,53 +195,63 @@ function BalanceTrackingPage() {
           </CardHeader>
           <form onSubmit={handleSubmit}>
             <CardContent className="space-y-6">
-               <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4 items-end">
-                <div className="space-y-2">
+                <div className="max-w-xs space-y-2">
                   <Label htmlFor="date">Snapshot Date</Label>
-                   <Popover>
+                   <Popover open={isPopoverOpen} onOpenChange={handlePopoverOpenChange}>
                     <PopoverTrigger asChild>
-                      <Button
-                        variant={"outline"}
-                        className={cn(
-                          "w-full justify-start text-left font-normal",
-                          !date && "text-muted-foreground"
-                        )}
-                      >
-                        <CalendarIcon className="mr-2 h-4 w-4" />
-                        {date ? format(date, "PPP") : <span>Pick a date</span>}
-                      </Button>
+                      <div className="relative">
+                        <Input
+                          id="date"
+                          value={inputValue}
+                          onChange={handleInputChange}
+                          onFocus={() => setIsPopoverOpen(true)}
+                          placeholder="Select a date"
+                          className="pl-10"
+                        />
+                        <CalendarIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                      </div>
                     </PopoverTrigger>
                     <PopoverContent className="w-auto p-0">
                       <Calendar
                         selectedDate={date}
-                        onDateSelect={setDate}
+                        onDateSelect={handleDateSelect}
                       />
                     </PopoverContent>
                   </Popover>
                 </div>
-              </div>
+              
 
               {isPlanLoading ? (
-                <Skeleton className="h-20 w-full" />
+                <Skeleton className="h-40 w-full" />
               ) : (
-                <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {planData?.assets.map((asset) => (
-                    <div key={asset.name} className="space-y-2">
-                      <Label htmlFor={asset.name}>{asset.name}</Label>
-                       <div className="relative">
-                        <CircleDollarSign className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                        <Input
-                          id={asset.name}
-                          type="number"
-                          value={assetAmounts[asset.name] ?? ''}
-                          onChange={(e) => handleAmountChange(asset.name, e.target.value)}
-                          placeholder="Amount"
-                          className="pl-8"
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>Asset</TableHead>
+                            <TableHead className="text-right">Current Amount</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {planData?.assets.map((asset) => (
+                            <TableRow key={asset.name}>
+                                <TableCell className="font-medium">{asset.name}</TableCell>
+                                <TableCell className="text-right">
+                                    <div className="relative inline-flex items-center">
+                                        <CircleDollarSign className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                        <Input
+                                            id={asset.name}
+                                            type="number"
+                                            value={assetAmounts[asset.name] ?? ''}
+                                            onChange={(e) => handleAmountChange(asset.name, e.target.value)}
+                                            placeholder="Amount"
+                                            className="pl-8 max-w-xs"
+                                        />
+                                    </div>
+                                </TableCell>
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                </Table>
               )}
             </CardContent>
             <CardFooter>
@@ -278,5 +325,3 @@ function BalanceTrackingPage() {
 }
 
 export default BalanceTrackingPage;
-
-    
