@@ -7,7 +7,7 @@ import type { AssetSnapshot, FinancialPlan, Asset } from '@/lib/types';
 import Header from '@/components/dashboard/header';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
-import { format, toDate } from 'date-fns';
+import { format, toDate, parse } from 'date-fns';
 import { formatCurrency } from '@/lib/fi-calculations';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
@@ -139,6 +139,15 @@ function BalanceTrackingPage() {
         </span>
     );
   };
+  
+  const handleDateInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const dateValue = e.target.value;
+    const parsedDate = parse(dateValue, 'PPP', new Date());
+    if (!isNaN(parsedDate.getTime())) {
+      setDate(parsedDate);
+    }
+  };
+
 
   const isLoading = areSnapshotsLoading || isPlanLoading;
 
@@ -154,24 +163,26 @@ function BalanceTrackingPage() {
             <CardContent className="space-y-6">
               <div className="space-y-2">
                 <Label>Snapshot Date</Label>
-                <Popover>
+                 <Popover>
                   <PopoverTrigger asChild>
-                    <Button
-                      variant={"outline"}
-                      className={cn(
-                        "w-[280px] justify-start text-left font-normal",
-                        !date && "text-muted-foreground"
-                      )}
-                    >
-                      <CalendarIcon className="mr-2 h-4 w-4" />
-                      {date ? format(date, "PPP") : <span>Pick a date</span>}
-                    </Button>
+                    <div className="relative w-[280px]">
+                      <Input
+                        type="text"
+                        value={date ? format(date, "PPP") : ''}
+                        onChange={handleDateInputChange}
+                        placeholder="Pick a date"
+                        className="pl-10"
+                      />
+                      <CalendarIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    </div>
                   </PopoverTrigger>
                   <PopoverContent className="w-auto p-0">
                     <Calendar
                       mode="single"
                       selected={date}
-                      onSelect={setDate}
+                      onSelect={(newDate) => {
+                        if (newDate) setDate(newDate);
+                      }}
                       initialFocus
                     />
                   </PopoverContent>
@@ -273,5 +284,3 @@ function BalanceTrackingPage() {
 
 
 export default BalanceTrackingPage;
-
-    
