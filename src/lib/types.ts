@@ -42,7 +42,7 @@ export type FIMetrics = {
 };
 
 export type AssetSnapshot = {
-    id: string;
+    id?: string;
     userId: string;
     date: string;
     assets: Asset[];
