@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { useUser, useFirestore, useCollection, useMemoFirebase, useDoc } from '@/firebase';
+import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, orderBy, doc, addDoc } from 'firebase/firestore';
 import type { AssetSnapshot, FinancialPlan, Asset } from '@/lib/types';
 import Header from '@/components/dashboard/header';
@@ -12,12 +12,14 @@ import { formatCurrency } from '@/lib/fi-calculations';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { CircleDollarSign, Loader2 } from 'lucide-react';
+import { CircleDollarSign, Loader2, Calendar as CalendarIcon } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { FirestorePermissionError } from '@/firebase/errors';
 import { errorEmitter } from '@/firebase/error-emitter';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Calendar } from '@/components/ui/calendar';
 
 type TableData = {
   assetName: string;
@@ -29,7 +31,7 @@ function BalanceTrackingPage() {
   const firestore = useFirestore();
   const { toast } = useToast();
 
-  const [date, setDate] = useState<Date | undefined>(new Date());
+  const [date, setDate] = useState<Date>(new Date());
   const [assetAmounts, setAssetAmounts] = useState<Record<string, number>>({});
   const [isSaving, setIsSaving] = useState(false);
 
@@ -56,11 +58,8 @@ function BalanceTrackingPage() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user || !planData) return;
+    if (!user || !planData || !date) return;
     
-    // Use current date for the snapshot since the datepicker is removed
-    const snapshotDate = new Date();
-
     setIsSaving(true);
 
     const assets: Asset[] = Object.entries(assetAmounts).map(([name, amount]) => ({ name, amount }));
@@ -68,7 +67,7 @@ function BalanceTrackingPage() {
 
     const newSnapshot: Omit<AssetSnapshot, 'id'> = {
       userId: user.uid,
-      date: snapshotDate.toISOString(),
+      date: date.toISOString(),
       assets,
       debts: planData.debts,
       netWorth,
@@ -159,7 +158,32 @@ function BalanceTrackingPage() {
           </CardHeader>
           <form onSubmit={handleSubmit}>
             <CardContent className="space-y-6">
-               <p className="text-sm text-muted-foreground">Enter the current value for each of your assets. The snapshot will be saved with today's date.</p>
+               <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4 items-end">
+                <div className="space-y-2">
+                  <Label htmlFor="date">Snapshot Date</Label>
+                   <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant={"outline"}
+                        className={cn(
+                          "w-full justify-start text-left font-normal",
+                          !date && "text-muted-foreground"
+                        )}
+                      >
+                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        {date ? format(date, "PPP") : <span>Pick a date</span>}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0">
+                      <Calendar
+                        selectedDate={date}
+                        onDateSelect={setDate}
+                      />
+                    </PopoverContent>
+                  </Popover>
+                </div>
+              </div>
+
               {isPlanLoading ? (
                 <Skeleton className="h-20 w-full" />
               ) : (
