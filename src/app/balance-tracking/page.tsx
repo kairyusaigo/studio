@@ -7,7 +7,7 @@ import type { AssetSnapshot, FinancialPlan, Asset } from '@/lib/types';
 import Header from '@/components/dashboard/header';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
-import { format, parse } from 'date-fns';
+import { format } from 'date-fns';
 import { formatCurrency } from '@/lib/fi-calculations';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
@@ -20,6 +20,7 @@ import { FirestorePermissionError } from '@/firebase/errors';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
+import { buttonVariants } from '@/components/ui/button';
 
 type TableData = {
   assetName: string;
@@ -34,8 +35,6 @@ function BalanceTrackingPage() {
   const [date, setDate] = useState<Date>(new Date());
   const [assetAmounts, setAssetAmounts] = useState<Record<string, number>>({});
   const [isSaving, setIsSaving] = useState(false);
-  const [isPopoverOpen, setIsPopoverOpen] = useState(false);
-  const [inputValue, setInputValue] = useState<string>('');
 
 
   const planRef = useMemoFirebase(() => {
@@ -55,10 +54,6 @@ function BalanceTrackingPage() {
     }
   }, [planData]);
 
-  useEffect(() => {
-    setInputValue(date ? format(date, 'PPP') : '');
-  }, [date]);
-
   const handleAmountChange = (name: string, value: string) => {
     setAssetAmounts(prev => ({ ...prev, [name]: Number(value) || 0 }));
   };
@@ -67,29 +62,6 @@ function BalanceTrackingPage() {
     if (selectedDate) {
       setDate(selectedDate);
     }
-    setIsPopoverOpen(false);
-  }
-
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setInputValue(e.target.value);
-  };
-
-  const handleInputBlur = () => {
-    const parsedDate = parse(inputValue, 'PPP', new Date());
-    if (!isNaN(parsedDate.getTime())) {
-      setDate(parsedDate);
-    } else {
-      // Revert to last valid date if input is invalid
-      setInputValue(date ? format(date, 'PPP') : '');
-    }
-  };
-  
-  const handlePopoverOpenChange = (open: boolean) => {
-    if (!open) {
-      // When popover closes, validate the input
-      handleInputBlur();
-    }
-    setIsPopoverOpen(open);
   }
 
 
@@ -197,24 +169,19 @@ function BalanceTrackingPage() {
             <CardContent className="space-y-6">
                 <div className="max-w-xs space-y-2">
                   <Label htmlFor="date">Snapshot Date</Label>
-                   <Popover open={isPopoverOpen} onOpenChange={handlePopoverOpenChange}>
+                   <Popover>
                     <PopoverTrigger asChild>
-                      <div className="relative">
-                        <Input
-                          id="date"
-                          value={inputValue}
-                          onChange={handleInputChange}
-                          onFocus={() => setIsPopoverOpen(true)}
-                          placeholder="Select a date"
-                          className="pl-10"
-                        />
-                        <CalendarIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                      </div>
+                      <button type="button" className={cn(buttonVariants({ variant: "outline" }), "w-full justify-start text-left font-normal", !date && "text-muted-foreground")}>
+                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        {date ? format(date, "PPP") : <span>Pick a date</span>}
+                      </button>
                     </PopoverTrigger>
                     <PopoverContent className="w-auto p-0">
                       <Calendar
-                        selectedDate={date}
-                        onDateSelect={handleDateSelect}
+                        mode="single"
+                        selected={date}
+                        onSelect={handleDateSelect}
+                        initialFocus
                       />
                     </PopoverContent>
                   </Popover>
