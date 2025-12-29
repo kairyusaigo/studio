@@ -177,11 +177,9 @@ function BalanceTrackingPage() {
                       </button>
                     </PopoverTrigger>
                     <PopoverContent className="w-auto p-0">
-                      <Calendar
-                        mode="single"
-                        selected={date}
-                        onSelect={handleDateSelect}
-                        initialFocus
+                       <Calendar
+                        selectedDate={date}
+                        onDateSelect={(d) => handleDateSelect(d)}
                       />
                     </PopoverContent>
                   </Popover>
