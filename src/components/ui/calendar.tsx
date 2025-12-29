@@ -2,7 +2,7 @@
 "use client"
 
 import * as React from "react"
-import { addYears, getYear } from 'date-fns';
+import { getYear } from 'date-fns';
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import { DayPicker } from "react-day-picker"
 
@@ -59,7 +59,7 @@ function Calendar({
       }}
       captionLayout="dropdown-nav"
       fromYear={currentYear - 100}
-      toYear={currentYear}
+      toYear={currentYear + 10}
       components={{
         IconLeft: ({ ...props }) => <ChevronLeft className="h-4 w-4" />,
         IconRight: ({ ...props }) => <ChevronRight className="h-4 w-4" />,

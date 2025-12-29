@@ -1,13 +1,13 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { useUser, useFirestore, useCollection, useMemoFirebase, useDoc, addDocumentNonBlocking } from '@/firebase';
+import { useUser, useFirestore, useCollection, useMemoFirebase, useDoc } from '@/firebase';
 import { collection, query, orderBy, doc, addDoc } from 'firebase/firestore';
 import type { AssetSnapshot, FinancialPlan, Asset } from '@/lib/types';
 import Header from '@/components/dashboard/header';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
-import { format, toDate, parse, isValid } from 'date-fns';
+import { format } from 'date-fns';
 import { formatCurrency } from '@/lib/fi-calculations';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
@@ -18,7 +18,8 @@ import { Calendar as CalendarIcon, CircleDollarSign, Loader2 } from 'lucide-reac
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-
+import { FirestorePermissionError } from '@/firebase/errors';
+import { errorEmitter } from '@/firebase/error-emitter';
 
 type TableData = {
   assetName: string;
@@ -55,7 +56,7 @@ function BalanceTrackingPage() {
     setAssetAmounts(prev => ({ ...prev, [name]: Number(value) || 0 }));
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!user || !date || !planData) return;
 
@@ -68,28 +69,36 @@ function BalanceTrackingPage() {
       userId: user.uid,
       date: date.toISOString(),
       assets,
-      debts: planData.debts, // still good to snapshot debts
+      debts: planData.debts,
       netWorth,
     };
 
-    try {
-        const snapshotsCollectionRef = collection(firestore, `users/${user.uid}/assetSnapshots`);
-        await addDoc(snapshotsCollectionRef, newSnapshot);
+    const snapshotsCollectionRef = collection(firestore, `users/${user.uid}/assetSnapshots`);
+    
+    addDoc(snapshotsCollectionRef, newSnapshot)
+      .then(() => {
         toast({
             title: 'Success!',
             description: 'Your asset snapshot has been saved.',
         });
-        setDate(new Date()); // Reset date
-    } catch (err) {
+        setDate(new Date()); 
+      })
+      .catch((err) => {
         console.error(err);
+        const contextualError = new FirestorePermissionError({
+          path: `users/${user.uid}/assetSnapshots`,
+          operation: 'create',
+          requestResourceData: newSnapshot,
+        });
+        errorEmitter.emit('permission-error', contextualError);
          toast({
           title: 'Error',
           description: 'Could not save snapshot.',
           variant: 'destructive',
         });
-    } finally {
+    }).finally(() => {
         setIsSaving(false);
-    }
+    });
   };
 
   const snapshotsQuery = useMemoFirebase(() => {
@@ -138,15 +147,6 @@ function BalanceTrackingPage() {
     );
   };
   
-  const handleDateInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const dateValue = e.target.value;
-    const parsedDate = parse(dateValue, 'PPP', new Date());
-    if (isValid(parsedDate)) {
-      setDate(parsedDate);
-    }
-  };
-
-
   const isLoading = areSnapshotsLoading || isPlanLoading;
 
   return (
@@ -163,9 +163,15 @@ function BalanceTrackingPage() {
                 <Label>Snapshot Date</Label>
                  <Popover>
                   <PopoverTrigger asChild>
-                    <Button variant="outline" className="w-[280px] justify-start text-left font-normal">
+                    <Button
+                      variant={"outline"}
+                      className={cn(
+                        "w-[280px] justify-start text-left font-normal",
+                        !date && "text-muted-foreground"
+                      )}
+                    >
                       <CalendarIcon className="mr-2 h-4 w-4" />
-                      {date ? format(date, 'PPP') : <span>Pick a date</span>}
+                      {date ? format(date, "PPP") : <span>Pick a date</span>}
                     </Button>
                   </PopoverTrigger>
                   <PopoverContent className="w-auto p-0">
@@ -271,6 +277,5 @@ function BalanceTrackingPage() {
     </div>
   );
 }
-
 
 export default BalanceTrackingPage;
