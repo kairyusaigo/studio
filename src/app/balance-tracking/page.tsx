@@ -12,9 +12,7 @@ import { formatCurrency } from '@/lib/fi-calculations';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { Calendar } from '@/components/ui/calendar';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Calendar as CalendarIcon, CircleDollarSign, Loader2 } from 'lucide-react';
+import { CircleDollarSign, Loader2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
@@ -58,7 +56,10 @@ function BalanceTrackingPage() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user || !date || !planData) return;
+    if (!user || !planData) return;
+    
+    // Use current date for the snapshot since the datepicker is removed
+    const snapshotDate = new Date();
 
     setIsSaving(true);
 
@@ -67,7 +68,7 @@ function BalanceTrackingPage() {
 
     const newSnapshot: Omit<AssetSnapshot, 'id'> = {
       userId: user.uid,
-      date: date.toISOString(),
+      date: snapshotDate.toISOString(),
       assets,
       debts: planData.debts,
       netWorth,
@@ -81,7 +82,6 @@ function BalanceTrackingPage() {
             title: 'Success!',
             description: 'Your asset snapshot has been saved.',
         });
-        setDate(new Date()); 
       })
       .catch((err) => {
         console.error(err);
@@ -159,32 +159,7 @@ function BalanceTrackingPage() {
           </CardHeader>
           <form onSubmit={handleSubmit}>
             <CardContent className="space-y-6">
-              <div className="space-y-2">
-                <Label>Snapshot Date</Label>
-                 <Popover>
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant={"outline"}
-                      className={cn(
-                        "w-[280px] justify-start text-left font-normal",
-                        !date && "text-muted-foreground"
-                      )}
-                    >
-                      <CalendarIcon className="mr-2 h-4 w-4" />
-                      {date ? format(date, "PPP") : <span>Pick a date</span>}
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0">
-                    <Calendar
-                      mode="single"
-                      selected={date}
-                      onSelect={setDate}
-                      initialFocus
-                    />
-                  </PopoverContent>
-                </Popover>
-              </div>
-
+               <p className="text-sm text-muted-foreground">Enter the current value for each of your assets. The snapshot will be saved with today's date.</p>
               {isPlanLoading ? (
                 <Skeleton className="h-20 w-full" />
               ) : (
