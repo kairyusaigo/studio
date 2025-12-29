@@ -1,15 +1,24 @@
 'use client';
 
-import React from 'react';
-import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, orderBy } from 'firebase/firestore';
-import type { AssetSnapshot } from '@/lib/types';
+import React, { useState, useEffect } from 'react';
+import { useUser, useFirestore, useCollection, useMemoFirebase, useDoc, addDocumentNonBlocking } from '@/firebase';
+import { collection, query, orderBy, doc } from 'firebase/firestore';
+import type { AssetSnapshot, FinancialPlan, Asset } from '@/lib/types';
 import Header from '@/components/dashboard/header';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { format } from 'date-fns';
+import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
+import { format, toDate } from 'date-fns';
 import { formatCurrency } from '@/lib/fi-calculations';
 import { Skeleton } from '@/components/ui/skeleton';
+import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
+import { Calendar } from '@/components/ui/calendar';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Calendar as CalendarIcon, CircleDollarSign, Loader2 } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { useToast } from '@/hooks/use-toast';
+
 
 type TableData = {
   assetName: string;
@@ -19,25 +28,92 @@ type TableData = {
 function BalanceTrackingPage() {
   const { user } = useUser();
   const firestore = useFirestore();
+  const { toast } = useToast();
+
+  const [date, setDate] = useState<Date | undefined>(new Date());
+  const [assetAmounts, setAssetAmounts] = useState<Record<string, number>>({});
+  const [isSaving, setIsSaving] = useState(false);
+
+  const planRef = useMemoFirebase(() => {
+    if (!user) return null;
+    return doc(firestore, `users/${user.uid}/financialPlans/main`);
+  }, [firestore, user]);
+
+  const { data: planData, isLoading: isPlanLoading } = useDoc<FinancialPlan>(planRef);
+
+  useEffect(() => {
+    if (planData?.assets) {
+      const initialAmounts: Record<string, number> = {};
+      planData.assets.forEach(asset => {
+        initialAmounts[asset.name] = asset.amount;
+      });
+      setAssetAmounts(initialAmounts);
+    }
+  }, [planData]);
+
+  const handleAmountChange = (name: string, value: string) => {
+    setAssetAmounts(prev => ({ ...prev, [name]: Number(value) || 0 }));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user || !date || !planData) return;
+
+    setIsSaving(true);
+
+    const assets: Asset[] = Object.entries(assetAmounts).map(([name, amount]) => ({ name, amount }));
+    const netWorth = assets.reduce((sum, asset) => sum + asset.amount, 0);
+
+    const newSnapshot: Omit<AssetSnapshot, 'id'> = {
+      userId: user.uid,
+      date: date.toISOString(),
+      assets,
+      debts: planData.debts, // still good to snapshot debts
+      netWorth,
+    };
+
+    const snapshotsCollectionRef = collection(firestore, `users/${user.uid}/assetSnapshots`);
+    addDocumentNonBlocking(snapshotsCollectionRef, newSnapshot)
+      .then(() => {
+        toast({
+          title: 'Success!',
+          description: 'Your asset snapshot has been saved.',
+        });
+        setDate(new Date()); // Reset date
+      })
+      .catch((err) => {
+        console.error(err);
+         toast({
+          title: 'Error',
+          description: 'Could not save snapshot.',
+          variant: 'destructive',
+        });
+      })
+      .finally(() => {
+        setIsSaving(false);
+      });
+  };
 
   const snapshotsQuery = useMemoFirebase(() => {
     if (!user) return null;
-    return query(collection(firestore, `users/${user.uid}/assetSnapshots`), orderBy('date', 'asc'));
+    return query(collection(firestore, `users/${user.uid}/assetSnapshots`), orderBy('date', 'desc'));
   }, [firestore, user]);
 
-  const { data: snapshots, isLoading } = useCollection<AssetSnapshot>(snapshotsQuery);
+  const { data: snapshots, isLoading: areSnapshotsLoading } = useCollection<AssetSnapshot>(snapshotsQuery);
 
   const { tableData, totals, changes, dates } = React.useMemo(() => {
     if (!snapshots || snapshots.length === 0) {
       return { tableData: [], totals: [], changes: [], dates: [] };
     }
 
-    const dates = snapshots.map(s => format(new Date(s.date), 'MM/dd/yyyy'));
-    const allAssetNames = Array.from(new Set(snapshots.flatMap(s => s.assets.map(a => a.name))));
+    const sortedSnapshots = [...snapshots].sort((a,b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+
+    const dates = sortedSnapshots.map(s => format(new Date(s.date), 'MM/dd/yyyy'));
+    const allAssetNames = Array.from(new Set(sortedSnapshots.flatMap(s => s.assets.map(a => a.name))));
 
     const data: TableData[] = allAssetNames.map(name => {
       const row: TableData = { assetName: name };
-      snapshots.forEach(snapshot => {
+      sortedSnapshots.forEach(snapshot => {
         const dateStr = format(new Date(snapshot.date), 'MM/dd/yyyy');
         const asset = snapshot.assets.find(a => a.name === name);
         row[dateStr] = asset ? asset.amount : 0;
@@ -46,7 +122,7 @@ function BalanceTrackingPage() {
     });
 
     const totals = dates.map(date => 
-        snapshots.find(s => format(new Date(s.date), 'MM/dd/yyyy') === date)?.netWorth ?? 0
+        sortedSnapshots.find(s => format(new Date(s.date), 'MM/dd/yyyy') === date)?.netWorth ?? 0
     );
     
     const changes = totals.map((total, i) => i > 0 ? total - totals[i-1] : 0);
@@ -59,11 +135,12 @@ function BalanceTrackingPage() {
     const isNegative = change < 0;
     return (
         <span className={cn({ 'text-green-500': isPositive, 'text-red-500': isNegative })}>
-            {formatCurrency(change, 0)}
+            {isPositive ? '+' : ''}{formatCurrency(change, 0)}
         </span>
     );
   };
 
+  const isLoading = areSnapshotsLoading || isPlanLoading;
 
   return (
     <div className="flex flex-col min-h-screen bg-background">
@@ -71,7 +148,71 @@ function BalanceTrackingPage() {
       <main className="p-4 md:p-6 lg:p-8 space-y-6 flex-grow">
         <Card>
           <CardHeader>
-            <CardTitle>Balance Tracking</CardTitle>
+            <CardTitle>Add New Snapshot</CardTitle>
+          </CardHeader>
+          <form onSubmit={handleSubmit}>
+            <CardContent className="space-y-6">
+              <div className="space-y-2">
+                <Label>Snapshot Date</Label>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant={"outline"}
+                      className={cn(
+                        "w-[280px] justify-start text-left font-normal",
+                        !date && "text-muted-foreground"
+                      )}
+                    >
+                      <CalendarIcon className="mr-2 h-4 w-4" />
+                      {date ? format(date, "PPP") : <span>Pick a date</span>}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0">
+                    <Calendar
+                      mode="single"
+                      selected={date}
+                      onSelect={setDate}
+                      initialFocus
+                    />
+                  </PopoverContent>
+                </Popover>
+              </div>
+
+              {isPlanLoading ? (
+                <Skeleton className="h-20 w-full" />
+              ) : (
+                <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {planData?.assets.map((asset) => (
+                    <div key={asset.name} className="space-y-2">
+                      <Label htmlFor={asset.name}>{asset.name}</Label>
+                       <div className="relative">
+                        <CircleDollarSign className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                        <Input
+                          id={asset.name}
+                          type="number"
+                          value={assetAmounts[asset.name] ?? ''}
+                          onChange={(e) => handleAmountChange(asset.name, e.target.value)}
+                          placeholder="Amount"
+                          className="pl-8"
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+            <CardFooter>
+              <Button type="submit" disabled={isSaving}>
+                {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Save Snapshot
+              </Button>
+            </CardFooter>
+          </form>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Balance History</CardTitle>
           </CardHeader>
           <CardContent>
             {isLoading ? (
@@ -120,7 +261,7 @@ function BalanceTrackingPage() {
                 </Table>
             ) : (
                 <div className="text-center text-muted-foreground py-8">
-                    No balance snapshots found. Add assets to your financial plan and save a snapshot to get started.
+                    No balance snapshots found. Add one above to get started.
                 </div>
             )}
           </CardContent>
@@ -132,3 +273,5 @@ function BalanceTrackingPage() {
 
 
 export default BalanceTrackingPage;
+
+    

@@ -124,6 +124,71 @@
         "description",
         "category"
       ]
+    },
+    "AssetSnapshot": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "AssetSnapshot",
+      "type": "object",
+      "description": "A snapshot of a user's assets and debts on a specific date.",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "date": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "netWorth": {
+          "type": "number"
+        },
+        "assets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "amount": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "name",
+              "amount"
+            ]
+          }
+        },
+        "debts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "amount": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "name",
+              "amount"
+            ]
+          }
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "date",
+        "assets",
+        "debts",
+        "netWorth"
+      ]
     }
   },
   "auth": {
@@ -163,7 +228,19 @@
           },
           "description": "Stores user's transactions. Accessible only by the user."
         }
+      },
+      {
+        "path": "/users/{userId}/assetSnapshots/{snapshotId}",
+        "definition": {
+          "entityName": "AssetSnapshot",
+          "schema": {
+            "$ref": "#/backend/entities/AssetSnapshot"
+          },
+          "description": "Stores user's historical asset snapshots. Accessible only by the user."
+        }
       }
     ]
   }
 }
+
+    
