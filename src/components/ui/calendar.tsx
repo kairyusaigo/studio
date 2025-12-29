@@ -58,8 +58,8 @@ function Calendar({
         ...classNames,
       }}
       captionLayout="dropdown-nav"
-      fromYear={currentYear - 10}
-      toYear={currentYear + 10}
+      fromYear={currentYear - 100}
+      toYear={currentYear}
       components={{
         IconLeft: ({ ...props }) => <ChevronLeft className="h-4 w-4" />,
         IconRight: ({ ...props }) => <ChevronRight className="h-4 w-4" />,

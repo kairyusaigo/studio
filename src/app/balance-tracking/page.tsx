@@ -2,12 +2,12 @@
 
 import React, { useState, useEffect } from 'react';
 import { useUser, useFirestore, useCollection, useMemoFirebase, useDoc, addDocumentNonBlocking } from '@/firebase';
-import { collection, query, orderBy, doc } from 'firebase/firestore';
+import { collection, query, orderBy, doc, addDoc } from 'firebase/firestore';
 import type { AssetSnapshot, FinancialPlan, Asset } from '@/lib/types';
 import Header from '@/components/dashboard/header';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
-import { format, toDate, parse } from 'date-fns';
+import { format, toDate, parse, isValid } from 'date-fns';
 import { formatCurrency } from '@/lib/fi-calculations';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
@@ -62,7 +62,7 @@ function BalanceTrackingPage() {
     setIsSaving(true);
 
     const assets: Asset[] = Object.entries(assetAmounts).map(([name, amount]) => ({ name, amount }));
-    const netWorth = assets.reduce((sum, asset) => sum + asset.amount, 0);
+    const netWorth = assets.reduce((sum, asset) => sum + asset.amount, 0) - planData.debts.reduce((sum, debt) => sum + debt.amount, 0);
 
     const newSnapshot: Omit<AssetSnapshot, 'id'> = {
       userId: user.uid,
@@ -72,26 +72,24 @@ function BalanceTrackingPage() {
       netWorth,
     };
 
-    const snapshotsCollectionRef = collection(firestore, `users/${user.uid}/assetSnapshots`);
-    addDocumentNonBlocking(snapshotsCollectionRef, newSnapshot)
-      .then(() => {
+    try {
+        const snapshotsCollectionRef = collection(firestore, `users/${user.uid}/assetSnapshots`);
+        await addDoc(snapshotsCollectionRef, newSnapshot);
         toast({
-          title: 'Success!',
-          description: 'Your asset snapshot has been saved.',
+            title: 'Success!',
+            description: 'Your asset snapshot has been saved.',
         });
         setDate(new Date()); // Reset date
-      })
-      .catch((err) => {
+    } catch (err) {
         console.error(err);
          toast({
           title: 'Error',
           description: 'Could not save snapshot.',
           variant: 'destructive',
         });
-      })
-      .finally(() => {
+    } finally {
         setIsSaving(false);
-      });
+    }
   };
 
   const snapshotsQuery = useMemoFirebase(() => {
@@ -143,7 +141,7 @@ function BalanceTrackingPage() {
   const handleDateInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const dateValue = e.target.value;
     const parsedDate = parse(dateValue, 'PPP', new Date());
-    if (!isNaN(parsedDate.getTime())) {
+    if (isValid(parsedDate)) {
       setDate(parsedDate);
     }
   };
@@ -165,24 +163,16 @@ function BalanceTrackingPage() {
                 <Label>Snapshot Date</Label>
                  <Popover>
                   <PopoverTrigger asChild>
-                    <div className="relative w-[280px]">
-                      <Input
-                        type="text"
-                        value={date ? format(date, "PPP") : ''}
-                        onChange={handleDateInputChange}
-                        placeholder="Pick a date"
-                        className="pl-10"
-                      />
-                      <CalendarIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    </div>
+                    <Button variant="outline" className="w-[280px] justify-start text-left font-normal">
+                      <CalendarIcon className="mr-2 h-4 w-4" />
+                      {date ? format(date, 'PPP') : <span>Pick a date</span>}
+                    </Button>
                   </PopoverTrigger>
                   <PopoverContent className="w-auto p-0">
                     <Calendar
                       mode="single"
                       selected={date}
-                      onSelect={(newDate) => {
-                        if (newDate) setDate(newDate);
-                      }}
+                      onSelect={setDate}
                       initialFocus
                     />
                   </PopoverContent>
