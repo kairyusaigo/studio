@@ -63,7 +63,7 @@ function BalanceTrackingPage() {
     setIsSaving(true);
 
     const assets: Asset[] = Object.entries(assetAmounts).map(([name, amount]) => ({ name, amount }));
-    const netWorth = assets.reduce((sum, asset) => sum + asset.amount, 0) - planData.debts.reduce((sum, debt) => sum + debt.amount, 0);
+    const netWorth = assets.reduce((sum, asset) => sum + asset.amount, 0) - (planData.debts || []).reduce((sum, debt) => sum + debt.amount, 0);
 
     const newSnapshot: Omit<AssetSnapshot, 'id'> = {
       userId: user.uid,
