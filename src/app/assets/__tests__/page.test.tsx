@@ -1,4 +1,6 @@
 
+'use client';
+
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import AssetsPage from '../page';

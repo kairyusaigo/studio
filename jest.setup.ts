@@ -19,7 +19,13 @@ jest.mock('@/firebase', () => ({
     data: { 
       assets: [
         { name: 'Initial Asset', amount: 100, type: 'Cash', expectedReturn: 1 }
-      ] 
+      ],
+      debts: [],
+      monthlyTakeHomeIncome: 5000,
+      monthlyExpenses: 3000,
+      currentAge: 30,
+      investmentGrowthRate: 7,
+      inflationRate: 3,
     }, 
     isLoading: false 
   })),
