@@ -37,7 +37,7 @@ function AssetsPage() {
   const { toast } = useToast();
 
   const [plan, setPlan] = useState<FinancialPlan | null>(null);
-  const [newAsset, setNewAsset] = useState<{ name: string; amount: number; type: AssetType; expectedReturn: number }>({ name: '', amount: 0, type: 'Stock', expectedReturn: assetTypes.Stock.defaultReturn });
+  const [newAsset, setNewAsset] = useState<{ name: string; amount: number | ''; type: AssetType; expectedReturn: number }>({ name: '', amount: '', type: 'Stock', expectedReturn: assetTypes.Stock.defaultReturn });
   const [isSaving, setIsSaving] = useState(false);
   
   const planRef = useMemoFirebase(() => {
@@ -59,7 +59,7 @@ function AssetsPage() {
 
   const handleAddAsset = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!plan || !newAsset.name || newAsset.amount <= 0) {
+    if (!plan || !newAsset.name || !newAsset.amount || Number(newAsset.amount) <= 0) {
         toast({
             title: 'Invalid Asset',
             description: 'Please provide a valid name and amount.',
@@ -67,7 +67,15 @@ function AssetsPage() {
         });
         return;
     }
-    const updatedAssets = [...(plan.assets || []), newAsset];
+    
+    const assetToAdd = {
+        name: newAsset.name,
+        amount: Number(newAsset.amount),
+        type: newAsset.type,
+        expectedReturn: newAsset.expectedReturn
+    };
+
+    const updatedAssets = [...(plan.assets || []), assetToAdd];
     const updatedPlan = { ...plan, assets: updatedAssets };
     
     setIsSaving(true);
@@ -75,7 +83,7 @@ function AssetsPage() {
     
     // Optimistic update
     setPlan(updatedPlan);
-    setNewAsset({ name: '', amount: 0, type: 'Stock', expectedReturn: assetTypes.Stock.defaultReturn });
+    setNewAsset({ name: '', amount: '', type: 'Stock', expectedReturn: assetTypes.Stock.defaultReturn });
     setIsSaving(false);
     
     toast({
@@ -169,7 +177,7 @@ function AssetsPage() {
                                 <Label htmlFor="asset-amount">Amount</Label>
                                 <div className="relative">
                                     <CircleDollarSign className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                                    <Input id="asset-amount" type="number" placeholder="10000" value={newAsset.amount || ''} onChange={(e) => setNewAsset(prev => ({ ...prev, amount: Number(e.target.value) }))} className="pl-8"/>
+                                    <Input id="asset-amount" type="number" placeholder="10000" value={newAsset.amount} onChange={(e) => setNewAsset(prev => ({ ...prev, amount: e.target.value }))} className="pl-8"/>
                                 </div>
                             </div>
                            
@@ -235,5 +243,3 @@ function AssetsPage() {
 }
 
 export default AssetsPage;
-
-    
