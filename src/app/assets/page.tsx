@@ -59,7 +59,7 @@ function AssetsPage() {
 
   const handleAddAsset = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!plan || !newAsset.name || !newAsset.amount || newAsset.amount <= 0) {
+    if (!plan || !newAsset.name || newAsset.amount === '' || Number(newAsset.amount) <= 0) {
         toast({
             title: 'Invalid Asset',
             description: 'Please provide a valid name and a positive amount.',
@@ -68,7 +68,7 @@ function AssetsPage() {
         return;
     }
     
-    const assetToAdd = {
+    const assetToAdd: Asset = {
         name: newAsset.name,
         amount: Number(newAsset.amount),
         type: newAsset.type,
@@ -112,7 +112,8 @@ function AssetsPage() {
   };
 
   const totalAssets = useMemo(() => {
-    return plan?.assets.reduce((sum, asset) => sum + asset.amount, 0) ?? 0;
+    if (!plan || !plan.assets) return 0;
+    return plan.assets.reduce((sum, asset) => sum + asset.amount, 0);
   }, [plan]);
 
   const isLoading = isPlanLoading || !plan;
