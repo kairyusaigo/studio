@@ -1,7 +1,5 @@
 'use client';
 
-import React, 'use client';
-
 import React, { useState, useEffect } from 'react';
 import { useUser, useFirestore, useCollection, useMemoFirebase, useDoc } from '@/firebase';
 import { collection, query, orderBy, doc, addDoc } from 'firebase/firestore';
@@ -305,5 +303,3 @@ function BalanceTrackingPage() {
 }
 
 export default BalanceTrackingPage;
-
-    
