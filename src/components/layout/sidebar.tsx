@@ -3,7 +3,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Flame, LayoutDashboard, Wallet, HelpCircle, Rss } from 'lucide-react';
+import { Flame, LayoutDashboard, Wallet, HelpCircle, Rss, Landmark } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   Tooltip,
@@ -14,6 +14,7 @@ import {
 
 const navItems = [
   { href: '/', label: 'Dashboard', icon: LayoutDashboard },
+  { href: '/assets', label: 'Assets', icon: Landmark },
   { href: '/balance-tracking', label: 'Balance Tracking', icon: Wallet },
   { href: '/faq', label: 'FAQ', icon: HelpCircle },
   { href: '/blog', label: 'Blog', icon: Rss },

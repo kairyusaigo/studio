@@ -2,6 +2,8 @@
 export type Asset = {
   name: string;
   amount: number;
+  type: 'Stock' | 'Bond' | 'Property' | 'Cash' | 'Gold' | 'Insurance' | 'Other';
+  expectedReturn: number;
 };
 
 export type Debt = {

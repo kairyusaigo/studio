@@ -13,6 +13,7 @@ import {
   HelpCircle,
   Rss,
   Menu,
+  Landmark,
 } from 'lucide-react'
 import {
   DropdownMenu,
@@ -37,6 +38,7 @@ import { cn } from '@/lib/utils'
 
 const navItems = [
   { href: '/', label: 'Dashboard', icon: LayoutDashboard },
+  { href: '/assets', label: 'Assets', icon: Landmark },
   { href: '/balance-tracking', label: 'Balance Tracking', icon: Wallet },
   { href: '/faq', label: 'FAQ', icon: HelpCircle },
   { href: '/blog', label: 'Blog', icon: Rss },

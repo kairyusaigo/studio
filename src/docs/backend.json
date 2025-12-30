@@ -37,15 +37,39 @@
           "description": "Reference to UserProfile."
         },
         "assets": {
-            "type": "array",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "name": {"type": "string"},
-                    "amount": {"type": "number"}
-                },
-                "required": ["name", "amount"]
-            }
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "amount": {
+                "type": "number"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "Stock",
+                  "Bond",
+                  "Property",
+                  "Cash",
+                  "Gold",
+                  "Insurance",
+                  "Other"
+                ]
+              },
+              "expectedReturn": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "name",
+              "amount",
+              "type",
+              "expectedReturn"
+            ]
+          }
         },
         "debts": {
             "type": "array",
@@ -86,25 +110,97 @@
         "inflationRate"
       ]
     },
+    "Transaction": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Transaction",
+      "type": "object",
+      "description": "Represents a single expense transaction.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Expense entity."
+        },
+        "userId": {
+          "type": "string"
+        },
+        "date": {
+          "type": "string",
+          "description": "Date of the expense.",
+          "format": "date-time"
+        },
+        "amount": {
+          "type": "number",
+          "description": "Amount of the expense."
+        },
+        "description": {
+          "type": "string",
+          "description": "Description of the expense."
+        },
+        "category": {
+            "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "date",
+        "amount",
+        "description",
+        "category"
+      ]
+    },
     "AssetSnapshot": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "AssetSnapshot",
       "type": "object",
       "description": "A snapshot of a user's assets and debts on a specific date.",
       "properties": {
-        "id": { "type": "string" },
-        "userId": { "type": "string" },
-        "date": { "type": "string", "format": "date-time" },
-        "netWorth": { "type": "number" },
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "date": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "netWorth": {
+          "type": "number"
+        },
         "assets": {
           "type": "array",
           "items": {
-            "type": "object",
+             "type": "object",
             "properties": {
-              "name": { "type": "string" },
-              "amount": { "type": "number" }
+              "name": {
+                "type": "string"
+              },
+              "amount": {
+                "type": "number"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "Stock",
+                  "Bond",
+                  "Property",
+                  "Cash",
+                  "Gold",
+                  "Insurance",
+                  "Other"
+                ]
+              },
+              "expectedReturn": {
+                "type": "number"
+              }
             },
-            "required": ["name", "amount"]
+            "required": [
+              "name",
+              "amount",
+              "type",
+              "expectedReturn"
+            ]
           }
         },
         "debts": {
@@ -112,14 +208,28 @@
           "items": {
             "type": "object",
             "properties": {
-              "name": { "type": "string" },
-              "amount": { "type": "number" }
+              "name": {
+                "type": "string"
+              },
+              "amount": {
+                "type": "number"
+              }
             },
-            "required": ["name", "amount"]
+            "required": [
+              "name",
+              "amount"
+            ]
           }
         }
       },
-      "required": ["id", "userId", "date", "assets", "debts", "netWorth"]
+      "required": [
+        "id",
+        "userId",
+        "date",
+        "assets",
+        "debts",
+        "netWorth"
+      ]
     }
   },
   "auth": {
@@ -151,6 +261,16 @@
         }
       },
       {
+        "path": "/users/{userId}/transactions/{transactionId}",
+        "definition": {
+          "entityName": "Transaction",
+          "schema": {
+            "$ref": "#/backend/entities/Transaction"
+          },
+          "description": "Stores user's transactions. Accessible only by the user."
+        }
+      },
+      {
         "path": "/users/{userId}/assetSnapshots/{snapshotId}",
         "definition": {
           "entityName": "AssetSnapshot",
@@ -163,5 +283,3 @@
     ]
   }
 }
-
-    
