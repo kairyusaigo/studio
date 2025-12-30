@@ -1,6 +1,7 @@
+
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useUser, useFirestore, useDoc, useMemoFirebase, setDocumentNonBlocking } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import type { FinancialPlan, Asset } from '@/lib/types';
@@ -234,3 +235,5 @@ function AssetsPage() {
 }
 
 export default AssetsPage;
+
+    
