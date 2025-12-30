@@ -1,3 +1,4 @@
+
 import '@testing-library/jest-dom'
 
 // Mock the useToast hook
@@ -7,14 +8,23 @@ jest.mock('@/hooks/use-toast', () => ({
   }),
 }));
 
+const mockSetDocumentNonBlocking = jest.fn();
+
 // Mock Firebase services
 jest.mock('@/firebase', () => ({
   ...jest.requireActual('@/firebase'), // import and retain default exports
-  useUser: () => ({ user: { uid: 'test-user' } }),
+  useUser: () => ({ user: { uid: 'test-user' }, isUserLoading: false }),
   useFirestore: () => ({}),
-  useDoc: () => ({ data: { assets: [] }, isLoading: false }),
-  setDocumentNonBlocking: jest.fn(),
-  useMemoFirebase: (cb) => cb(),
+  useDoc: jest.fn(() => ({ 
+    data: { 
+      assets: [
+        { name: 'Initial Asset', amount: 100, type: 'Cash', expectedReturn: 1 }
+      ] 
+    }, 
+    isLoading: false 
+  })),
+  setDocumentNonBlocking: mockSetDocumentNonBlocking,
+  useMemoFirebase: (cb: () => any) => cb(),
 }));
 
 // Mock next/navigation
@@ -23,3 +33,9 @@ jest.mock('next/navigation', () => ({
     push: jest.fn(),
   }),
 }));
+
+// Add a global afterEach to clear mocks
+afterEach(() => {
+  mockSetDocumentNonBlocking.mockClear();
+  (jest.requireMock('@/hooks/use-toast').useToast().toast).mockClear();
+});

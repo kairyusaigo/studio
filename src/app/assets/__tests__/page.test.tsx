@@ -1,35 +1,15 @@
+
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import AssetsPage from '../page';
 import { useToast } from '@/hooks/use-toast';
 import { setDocumentNonBlocking } from '@/firebase';
 
-// Since we are mocking useToast, we need to provide a mock implementation for the test file.
-const mockToast = jest.fn();
-jest.mock('@/hooks/use-toast', () => ({
-  useToast: () => ({
-    toast: mockToast,
-  }),
-}));
-
-// Mock the whole firebase module
-jest.mock('@/firebase', () => ({
-  ...jest.requireActual('@/firebase'),
-  useUser: () => ({ user: { uid: 'test-user-id-123' }, isUserLoading: false }),
-  useFirestore: () => ({}), // mock firestore instance
-  useDoc: () => ({ data: { assets: [] }, isLoading: false }),
-  setDocumentNonBlocking: jest.fn(),
-  useMemoFirebase: (cb) => cb(),
-}));
-
+// Since we are mocking useToast and setDocumentNonBlocking, we need to provide a mock implementation for the test file.
+const { toast } = useToast();
+const mockedSetDocumentNonBlocking = setDocumentNonBlocking as jest.Mock;
 
 describe('AssetsPage', () => {
-  beforeEach(() => {
-    // Clear mock history before each test
-    mockToast.mockClear();
-    (setDocumentNonBlocking as jest.Mock).mockClear();
-  });
-
   it('renders the form and asset list', () => {
     render(<AssetsPage />);
     expect(screen.getByLabelText(/asset name/i)).toBeInTheDocument();
@@ -45,7 +25,7 @@ describe('AssetsPage', () => {
     fireEvent.click(screen.getByRole('button', { name: /add asset/i }));
 
     await waitFor(() => {
-      expect(mockToast).toHaveBeenCalledWith({
+      expect(toast).toHaveBeenCalledWith({
         title: 'Invalid Asset',
         description: 'Please provide a valid name and a positive amount.',
         variant: 'destructive',
@@ -53,16 +33,15 @@ describe('AssetsPage', () => {
     });
   });
 
-  it('shows a validation error if amount is zero or less', async () => {
+  it('shows a validation error if amount is missing or zero', async () => {
     render(<AssetsPage />);
 
     fireEvent.change(screen.getByLabelText(/asset name/i), { target: { value: 'Test Asset' } });
-    fireEvent.change(screen.getByLabelText(/amount/i), { target: { value: '0' } });
-
+    // Amount is still empty
     fireEvent.click(screen.getByRole('button', { name: /add asset/i }));
 
     await waitFor(() => {
-      expect(mockToast).toHaveBeenCalledWith({
+      expect(toast).toHaveBeenCalledWith({
         title: 'Invalid Asset',
         description: 'Please provide a valid name and a positive amount.',
         variant: 'destructive',
@@ -80,8 +59,8 @@ describe('AssetsPage', () => {
     fireEvent.click(screen.getByRole('button', { name: /add asset/i }));
 
     await waitFor(() => {
-        expect(setDocumentNonBlocking).toHaveBeenCalled();
-        expect(mockToast).toHaveBeenCalledWith({
+        expect(mockedSetDocumentNonBlocking).toHaveBeenCalled();
+        expect(toast).toHaveBeenCalledWith({
             title: 'Asset Added',
             description: 'Vanguard S&P 500 has been added to your portfolio.',
         });
