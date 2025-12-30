@@ -59,10 +59,10 @@ function AssetsPage() {
 
   const handleAddAsset = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!plan || !newAsset.name || !newAsset.amount || Number(newAsset.amount) <= 0) {
+    if (!plan || !newAsset.name || !newAsset.amount || newAsset.amount <= 0) {
         toast({
             title: 'Invalid Asset',
-            description: 'Please provide a valid name and amount.',
+            description: 'Please provide a valid name and a positive amount.',
             variant: 'destructive',
         });
         return;
@@ -177,7 +177,7 @@ function AssetsPage() {
                                 <Label htmlFor="asset-amount">Amount</Label>
                                 <div className="relative">
                                     <CircleDollarSign className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                                    <Input id="asset-amount" type="number" placeholder="10000" value={newAsset.amount} onChange={(e) => setNewAsset(prev => ({ ...prev, amount: e.target.value }))} className="pl-8"/>
+                                    <Input id="asset-amount" type="number" placeholder="10000" value={newAsset.amount} onChange={(e) => setNewAsset(prev => ({ ...prev, amount: e.target.value === '' ? '' : Number(e.target.value) }))} className="pl-8"/>
                                 </div>
                             </div>
                            
