@@ -1,5 +1,7 @@
 'use client';
 
+import React, 'use client';
+
 import React, { useState, useEffect } from 'react';
 import { useUser, useFirestore, useCollection, useMemoFirebase, useDoc } from '@/firebase';
 import { collection, query, orderBy, doc, addDoc } from 'firebase/firestore';
@@ -32,9 +34,13 @@ function BalanceTrackingPage() {
   const firestore = useFirestore();
   const { toast } = useToast();
 
-  const [date, setDate] = useState<Date>(new Date());
+  const [date, setDate] = useState<Date | null>(null);
   const [assetAmounts, setAssetAmounts] = useState<Record<string, number>>({});
   const [isSaving, setIsSaving] = useState(false);
+  
+  useEffect(() => {
+    setDate(new Date());
+  }, []);
 
 
   const planRef = useMemoFirebase(() => {
@@ -71,7 +77,16 @@ function BalanceTrackingPage() {
     
     setIsSaving(true);
 
-    const assets: Asset[] = Object.entries(assetAmounts).map(([name, amount]) => ({ name, amount }));
+    const assets: Asset[] = Object.entries(assetAmounts).map(([name, amount]) => {
+        const originalAsset = planData.assets.find(a => a.name === name);
+        return { 
+            name, 
+            amount,
+            type: originalAsset?.type ?? 'Other',
+            expectedReturn: originalAsset?.expectedReturn ?? 0,
+        };
+    });
+
     const netWorth = assets.reduce((sum, asset) => sum + asset.amount, 0) - (planData.debts || []).reduce((sum, debt) => sum + debt.amount, 0);
 
     const newSnapshot: Omit<AssetSnapshot, 'id'> = {
@@ -179,7 +194,7 @@ function BalanceTrackingPage() {
                     <PopoverContent className="w-auto p-0">
                        <Calendar
                         selectedDate={date}
-                        onDateSelect={(d) => handleDateSelect(d)}
+                        onDateSelect={(d) => handleDateSelect(d as Date)}
                       />
                     </PopoverContent>
                   </Popover>
@@ -290,3 +305,5 @@ function BalanceTrackingPage() {
 }
 
 export default BalanceTrackingPage;
+
+    
