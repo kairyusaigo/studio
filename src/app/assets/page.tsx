@@ -59,7 +59,7 @@ function AssetsPage() {
 
   const handleAddAsset = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!plan || !newAsset.name || newAsset.amount === '' || Number(newAsset.amount) <= 0) {
+    if (!plan || !newAsset.name || !newAsset.amount || newAsset.amount <= 0) {
         toast({
             title: 'Invalid Asset',
             description: 'Please provide a valid name and a positive amount.',
@@ -244,3 +244,5 @@ function AssetsPage() {
 }
 
 export default AssetsPage;
+
+    
